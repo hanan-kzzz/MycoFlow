@@ -1,0 +1,18 @@
+{
+  "name": "nutrikapz-android",
+  "version": "1.0.0",
+  "description": "Nutrikapz Business Manager Android App (Capacitor)",
+  "private": true,
+  "scripts": {
+    "sync": "npx cap sync android",
+    "open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "appId": "com.nutrikapz.businessmanager",
+  "appName": "MycoFlow",
+  "webDir": "../nutrikapz",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FAF9F7",
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true,
+      "backgroundColor": "#FAF9F7"
+    }
+  }
+}

@@ -1,0 +1,636 @@
+/* Redesigned Expenses Page Styles */
+
+.exp-header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px 10px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 35;
+}
+
+.exp-header-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  text-align: center;
+  margin: 0;
+  color: var(--text);
+}
+
+.exp-menu-wrap {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.exp-more-menu {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  min-width: 196px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 12px 28px rgba(24, 24, 24, 0.14);
+  z-index: 60;
+  animation: menuPop 0.16s ease-out;
+}
+
+body.dark .exp-more-menu {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+.exp-more-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exp-more-item:hover {
+  background: var(--surface-alt);
+}
+
+.exp-more-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--orange);
+  flex-shrink: 0;
+}
+
+/* Horizontal Today / Week / Month / Year Selector */
+.exp-period-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.exp-period-pill {
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  white-space: nowrap;
+}
+
+.exp-period-pill.active {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #FFFFFF;
+}
+
+/* Minimal Overall Expenses Summary + Smooth Area Chart */
+.exp-overview-section {
+  background: transparent;
+  padding: 0 0 14px;
+  margin-bottom: 18px;
+}
+
+.exp-summary-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.exp-summary-left {
+  min-width: 0;
+}
+
+.exp-overview-lbl {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.exp-overview-amount {
+  font-size: clamp(30px, 8.5vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.exp-overview-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.exp-tx-subcount {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.exp-comp-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.exp-peak-summary {
+  text-align: right;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  flex-shrink: 0;
+  max-width: 148px;
+}
+
+.exp-peak-date {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exp-peak-amt {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+
+/* Smooth Full-Width Orange Area Chart */
+.exp-chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 165px;
+  margin-top: 4px;
+}
+
+.exp-chart-tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: #181818;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  z-index: 10;
+  transition: left 0.16s ease, top 0.16s ease, opacity 0.14s ease;
+}
+
+body.dark .exp-chart-tooltip {
+  background: #F4F3F0;
+  color: #181818;
+}
+
+/* Category Breakdown */
+.exp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.exp-section-title {
+  font-size: 17.5px;
+  font-weight: 700;
+  letter-spacing: -0.25px;
+  margin: 0;
+  color: var(--text);
+}
+
+.exp-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.exp-dist-bar {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.exp-dist-seg {
+  height: 100%;
+  min-width: 4px;
+  transition: width 0.3s ease;
+}
+
+.exp-dist-seg:first-child {
+  border-top-left-radius: 999px;
+  border-bottom-left-radius: 999px;
+}
+
+.exp-dist-seg:last-child {
+  border-top-right-radius: 999px;
+  border-bottom-right-radius: 999px;
+}
+
+.exp-cat-list {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 18px;
+}
+
+.exp-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background-color 0.14s ease;
+}
+
+.exp-cat-row:last-child {
+  border-bottom: none;
+}
+
+.exp-cat-row.active {
+  background: var(--peach);
+}
+
+.exp-cat-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.exp-cat-ico svg {
+  width: 16px;
+  height: 16px;
+}
+
+.exp-cat-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.exp-cat-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exp-cat-pct {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.exp-cat-amt {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* Charcoal Record Expense Pill CTA */
+.exp-record-cta {
+  width: 100%;
+  min-height: 50px;
+  border: none;
+  border-radius: 999px;
+  background: var(--nav-bg);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  margin: 4px 0 22px;
+  transition: transform 0.14s ease, opacity 0.16s ease;
+}
+
+body.dark .exp-record-cta {
+  background: #F4F3F0;
+  color: #181818;
+}
+
+.exp-record-cta:active {
+  transform: scale(0.98);
+}
+
+.exp-record-cta svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Expense History Header & Expandable Search */
+.exp-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.exp-history-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.exp-history-count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.exp-history-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.exp-tool-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.exp-tool-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.exp-tool-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.exp-search-expand {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  margin-bottom: 0;
+  transition: max-height 0.22s ease, opacity 0.18s ease, margin-bottom 0.22s ease;
+}
+
+.exp-search-expand.open {
+  max-height: 56px;
+  opacity: 1;
+  margin-bottom: 12px;
+}
+
+.exp-search-input-wrap {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+}
+
+.exp-search-input-wrap:focus-within {
+  border-color: var(--orange);
+}
+
+.exp-search-input-wrap svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.exp-search-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+/* Expense History Flat Rows */
+.exp-date-lbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 12px 0 6px;
+}
+
+.exp-tx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.exp-tx-row:last-child {
+  border-bottom: none;
+}
+
+.exp-tx-row:active {
+  background: var(--surface-alt);
+  border-radius: 10px;
+}
+
+.exp-tx-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.exp-tx-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exp-tx-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exp-tx-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.exp-tx-amt {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.exp-tx-chev {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+/* Add Expense Sheet Hero Amount & Sticky Save */
+.exp-amt-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 18px;
+  background: var(--peach);
+  margin-bottom: 16px;
+}
+
+.exp-amt-currency {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--orange-deep);
+}
+
+body.dark .exp-amt-currency {
+  color: var(--orange);
+}
+
+.exp-amt-input {
+  width: 160px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 800;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.exp-amt-input::placeholder {
+  color: rgba(117, 117, 117, 0.55);
+}
+
+.exp-sticky-submit {
+  position: sticky;
+  bottom: 0;
+  padding-top: 10px;
+  background: var(--bg);
+}
+
+.exp-inline-cat-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.exp-inline-cat-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+}
+
+.exp-receipt-preview {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--divider);
+  margin-top: 8px;
+}
+
+@media (max-width: 350px) {
+  .exp-header { padding: 14px 14px 8px; }
+  .exp-period-pills { gap: 6px; }
+  .exp-period-pill { font-size: 12px; padding: 6px 6px; }
+}

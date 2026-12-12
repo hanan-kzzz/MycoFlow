@@ -1,0 +1,394 @@
+/* MycoFlow — Single-Page Business Onboarding Styles */
+
+body[data-page="onboarding"] .app-shell {
+  min-height: 100dvh;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+}
+
+body[data-page="onboarding"] .app-shell::after,
+body[data-page="onboarding"] .floating-nav {
+  display: none !important;
+}
+
+.ob-page {
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 18px 34px;
+}
+
+/* Brand Header */
+.ob-brand-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.ob-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  object-fit: cover;
+  display: block;
+  margin-bottom: 10px;
+  animation: obLogoIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ob-app-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text, #181818);
+  letter-spacing: -0.02em;
+}
+
+.ob-tagline {
+  font-size: 12.5px;
+  color: var(--text-muted, #757575);
+  margin-top: 2px;
+}
+
+/* Welcome Heading */
+.ob-hero-copy {
+  margin-bottom: 20px;
+  animation: obFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+
+.ob-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text, #181818);
+}
+
+.ob-subtitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--text-muted, #757575);
+  line-height: 1.45;
+}
+
+/* Form Container */
+.ob-form {
+  animation: obFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.ob-section {
+  background: var(--surface, #FFFFFF);
+  border: 1px solid var(--divider, #EAE8E5);
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+body.dark .ob-section {
+  background: #202020;
+  border-color: #2E2E2E;
+}
+
+.ob-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, #757575);
+  margin: 0 0 14px;
+}
+
+/* Owner Photo Picker */
+.ob-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.ob-avatar-preview {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--peach, #FCE8DD);
+  color: var(--orange-deep, #EA5827);
+  border: 2px solid var(--divider, #EAE8E5);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.ob-avatar-preview.pop {
+  transform: scale(1.05);
+}
+
+.ob-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ob-photo-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.ob-photo-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text, #181818);
+}
+
+.ob-photo-sub {
+  font-size: 12px;
+  color: var(--text-muted, #757575);
+  margin-top: 2px;
+}
+
+.ob-photo-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Business Logo Compact Row */
+.ob-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg, #FAF9F7);
+  border: 1px solid var(--divider, #EAE8E5);
+  margin-bottom: 14px;
+}
+
+.ob-biz-logo-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--peach, #FCE8DD);
+  color: var(--orange-deep, #EA5827);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ob-biz-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Soft Peach Google Drive Section */
+.ob-drive-card {
+  background: #FCE8DD;
+  border-radius: 20px;
+  padding: 18px 16px;
+  margin-bottom: 16px;
+  color: #181818;
+}
+
+body.dark .ob-drive-card {
+  background: #30231D;
+  color: #F5F5F5;
+}
+
+.ob-drive-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ob-drive-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ob-drive-desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted, #757575);
+  line-height: 1.4;
+}
+
+body.dark .ob-drive-desc {
+  color: #AAAAAA;
+}
+
+.ob-drive-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(243, 107, 53, 0.14);
+  color: #F36B35;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ob-drive-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ob-google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid #EAE8E5;
+  background: #FFFFFF;
+  color: #181818;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+body.dark .ob-google-btn {
+  background: #202020;
+  border-color: #3A3A3A;
+  color: #F5F5F5;
+}
+
+.ob-google-btn:active {
+  transform: scale(0.98);
+}
+
+.ob-google-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ob-drive-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--text-muted, #757575);
+  text-align: center;
+}
+
+body.dark .ob-drive-note {
+  color: #AAAAAA;
+}
+
+.ob-drive-connected {
+  background: var(--surface, #FFFFFF);
+  border-radius: 14px;
+  padding: 12px;
+  animation: obFadeUp 0.25s ease-out both;
+}
+
+body.dark .ob-drive-connected {
+  background: #202020;
+}
+
+.ob-drive-acc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ob-drive-acc-email {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text, #181818);
+  word-break: break-all;
+}
+
+.ob-drive-acc-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--success, #16865D);
+}
+
+/* Validation Error Banner */
+.ob-error-msg {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--error-bg, #FCEAEA);
+  color: var(--error, #D83B40);
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+
+/* Primary CTA & Restore Link */
+.ob-submit-btn {
+  width: 100%;
+  min-height: 50px;
+  font-size: 15.5px;
+  font-weight: 700;
+  border-radius: 16px;
+}
+
+.ob-restore-wrap {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.ob-restore-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #757575);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ob-restore-link strong {
+  color: var(--orange, #F36B35);
+  margin-left: 4px;
+}
+
+@keyframes obLogoIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes obFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-logo, .ob-hero-copy, .ob-form, .ob-drive-connected {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 350px) {
+  .ob-page {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .ob-title {
+    font-size: 25px;
+  }
+}

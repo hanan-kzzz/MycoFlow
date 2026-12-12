@@ -1,0 +1,633 @@
+window.NKUtils = (() => {
+  const I18N = {
+    en: {
+      nav_home: 'Home',
+      nav_sales: 'Sales',
+      nav_stock: 'Stock',
+      nav_customers: 'Customers',
+      nav_more: 'More',
+      business_manager: 'Business Manager',
+      total_revenue: 'Total Revenue',
+      income: 'Income',
+      expenses: 'Expenses',
+      outstanding: 'Outstanding',
+      net_profit: 'Net Profit',
+      quick_actions: 'Quick Actions',
+      recent_transactions: 'Recent Transactions',
+    },
+    ml: {
+      nav_home: 'ഹോം',
+      nav_sales: 'വിൽപ്പന',
+      nav_stock: 'സ്റ്റോക്ക്',
+      nav_customers: 'ഉപഭോക്താക്കൾ',
+      nav_more: 'കൂടുതൽ',
+      business_manager: 'ബിസിനസ് മാനേജർ',
+      total_revenue: 'ആകെ വരുമാനം',
+      income: 'ലഭിച്ച തുക',
+      expenses: 'ചെലവുകൾ',
+      outstanding: 'ലഭിക്കാനുള്ളത്',
+      net_profit: 'അറ്റ ലാഭം',
+      quick_actions: 'വേഗത്തിലുള്ള പ്രവർത്തനങ്ങൾ',
+      recent_transactions: 'സമീപകാല ഇടപാടുകൾ',
+    },
+  };
+
+  function todayIso() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function addDaysIso(days, fromIso = null) {
+    const d = fromIso ? new Date(fromIso) : new Date();
+    d.setDate(d.getDate() + days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  let defaultCurrencySymbol = '₹';
+  let defaultDateFormat = 'DD MMM YYYY';
+
+  function setCurrencySymbol(sym) {
+    defaultCurrencySymbol = sym || '₹';
+  }
+
+  function getCurrencySymbol() {
+    return defaultCurrencySymbol;
+  }
+
+  function setDateFormat(fmt) {
+    defaultDateFormat = fmt || 'DD MMM YYYY';
+  }
+
+  function getDateFormat() {
+    return defaultDateFormat;
+  }
+
+  function formatDate(iso, fmtOverride = null) {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    const fmt = fmtOverride || defaultDateFormat;
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    if (fmt === 'DD/MM/YYYY') return `${dd}/${mm}/${yyyy}`;
+    if (fmt === 'MM/DD/YYYY') return `${mm}/${dd}/${yyyy}`;
+    if (fmt === 'YYYY-MM-DD') return `${yyyy}-${mm}-${dd}`;
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function formatINR(paise, exact = false, symbol = null) {
+    const sym = symbol || defaultCurrencySymbol || '₹';
+    const num = (paise || 0) / 100;
+    const dec = exact || paise % 100 !== 0 ? 2 : 0;
+    const locale = sym === '₹' ? 'en-IN' : 'en-US';
+    return sym + num.toLocaleString(locale, { minimumFractionDigits: dec, maximumFractionDigits: 2 });
+  }
+
+  function toPaise(val) {
+    const parsed = parseFloat(String(val).replace(/,/g, ''));
+    return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
+  }
+
+  function formatQty(qty, unit) {
+    const num = Number(qty || 0);
+    const clean = Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    return `${clean} ${unit || ''}`.trim();
+  }
+
+  function inPeriod(iso, period, customStart = null, customEnd = null) {
+    if (!iso) return false;
+    const d = iso.slice(0, 10);
+    const t = todayIso();
+    if (period === 'today') return d === t;
+    if (period === 'week') return d >= addDaysIso(-6) && d <= t;
+    if (period === 'month') return d.slice(0, 7) === t.slice(0, 7);
+    if (period === 'year') return d.slice(0, 4) === t.slice(0, 4);
+    if (period === 'custom' && customStart && customEnd) return d >= customStart && d <= customEnd;
+    return true;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toastEl');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+  }
+
+  let lockedScrollY = null;
+
+  function lockBackgroundScroll() {
+    if (lockedScrollY !== null) return;
+    lockedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.classList.add('sheet-open');
+    document.body.classList.add('sheet-open');
+    document.body.style.top = `-${lockedScrollY}px`;
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+  }
+
+  function unlockBackgroundScroll() {
+    if (lockedScrollY === null) return;
+    const restoreY = lockedScrollY;
+    lockedScrollY = null;
+    document.documentElement.classList.remove('sheet-open');
+    document.body.classList.remove('sheet-open');
+    document.body.style.top = '';
+    document.body.style.paddingRight = '';
+    window.scrollTo(0, restoreY);
+  }
+
+  function openSheet(title, html, onMount = null) {
+    closeAllSelectMenus();
+    lockBackgroundScroll();
+    const backdrop = document.getElementById('sheetBackdrop');
+    const body = document.getElementById('sheetBody');
+    document.getElementById('sheetTitle').textContent = title;
+    body.innerHTML = html;
+    body.scrollTop = 0;
+    backdrop.classList.remove('hidden');
+    refreshIcons();
+    enhanceSelects(body);
+    if (onMount) onMount(body);
+  }
+
+  function closeSheet() {
+    closeAllSelectMenus();
+    document.getElementById('sheetBackdrop').classList.add('hidden');
+    unlockBackgroundScroll();
+  }
+
+  function confirmSheet({ title, message, confirmText = 'Confirm', destructive = false, onConfirm }) {
+    openSheet(title, `
+      <p style="margin:0 0 18px;color:var(--text-muted);font-size:14px;">${escapeHtml(message)}</p>
+      <div class="grid-2">
+        <button class="btn btn-outline" id="cCancel">Cancel</button>
+        <button class="btn ${destructive ? 'btn-danger' : 'btn-primary'}" id="cOk">${escapeHtml(confirmText)}</button>
+      </div>
+    `, (body) => {
+      body.querySelector('#cCancel').onclick = closeSheet;
+      body.querySelector('#cOk').onclick = async () => {
+        closeSheet();
+        await onConfirm();
+      };
+    });
+  }
+
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function t(key, lang = 'en') {
+    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  }
+
+  function uid(prefix = 'id') {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function downloadFile(content, filename, mime = 'text/plain') {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Pure-JS SHA-256 fallback for environments without crypto.subtle (e.g. file://)
+  function sha256Fallback(str) {
+    const bytes = new TextEncoder().encode(str);
+    const K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const len = bytes.length;
+    const bitLen = len * 8;
+    const padLen = ((len + 9 + 63) & ~63);
+    const padded = new Uint8Array(padLen);
+    padded.set(bytes);
+    padded[len] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+    dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < padLen; i += 64) {
+      for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4, false);
+      for (let t = 16; t < 64; t++) {
+        const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let t = 0; t < 64; t++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H = [
+        (H[0] + a) >>> 0, (H[1] + b) >>> 0, (H[2] + c) >>> 0, (H[3] + d) >>> 0,
+        (H[4] + e) >>> 0, (H[5] + f) >>> 0, (H[6] + g) >>> 0, (H[7] + h) >>> 0,
+      ];
+    }
+    return H.map((v) => v.toString(16).padStart(8, '0')).join('');
+  }
+
+  function generateSalt() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint8Array(16);
+      window.crypto.getRandomValues(arr);
+      return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return `${Date.now().toString(16)}_${Math.random().toString(16).slice(2)}`;
+  }
+
+  async function hashPin(pin, salt) {
+    const payload = `nk_pin_v1:${salt}:${String(pin)}`;
+    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+      const data = new TextEncoder().encode(payload);
+      const buf = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return sha256Fallback(payload);
+  }
+
+  // Capacitor Android Biometric Auth adapter (ready for future native plugin integration)
+  const BiometricAdapter = {
+    isSupported() {
+      const cap = window.Capacitor;
+      if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) {
+        return false;
+      }
+      const plugins = cap.Plugins || {};
+      return !!(plugins.BiometricAuth || plugins.NativeBiometric);
+    },
+    async authenticate(reason = 'Unlock MycoFlow') {
+      if (!this.isSupported()) {
+        return { success: false, error: 'Biometric authentication is not supported on this platform.' };
+      }
+      const plugins = window.Capacitor.Plugins;
+      if (plugins.NativeBiometric && typeof plugins.NativeBiometric.verifyIdentity === 'function') {
+        await plugins.NativeBiometric.verifyIdentity({ reason, title: 'MycoFlow Security' });
+        return { success: true };
+      }
+      if (plugins.BiometricAuth && typeof plugins.BiometricAuth.authenticate === 'function') {
+        await plugins.BiometricAuth.authenticate({ reason });
+        return { success: true };
+      }
+      return { success: false, error: 'Biometric plugin unavailable.' };
+    },
+  };
+
+  let activeSelectClose = null;
+
+  function closeAllSelectMenus() {
+    if (typeof activeSelectClose === 'function') {
+      activeSelectClose();
+    }
+  }
+
+  function enhanceSingleSelect(selectEl) {
+    if (!selectEl || selectEl.tagName !== 'SELECT') return;
+    if (selectEl.dataset.nkEnhanced === '1' || selectEl.dataset.native === 'true') return;
+    selectEl.dataset.nkEnhanced = '1';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'nk-select';
+    if (selectEl.classList.contains('line-prod') || selectEl.style.flex === '1') {
+      wrapper.classList.add('nk-select--flex', 'nk-select--compact');
+    }
+
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+    selectEl.classList.add('nk-select-native');
+    selectEl.tabIndex = -1;
+    selectEl.setAttribute('aria-hidden', 'true');
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'nk-select-trigger';
+    trigger.setAttribute('role', 'combobox');
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = `
+      <span class="nk-select-label"></span>
+      <svg class="nk-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    `;
+    wrapper.appendChild(trigger);
+
+    const labelEl = trigger.querySelector('.nk-select-label');
+    let menuEl = null;
+    let focusedIdx = -1;
+    let outsideCleanup = null;
+
+    function syncTrigger() {
+      const selected = selectEl.options[selectEl.selectedIndex];
+      labelEl.textContent = selected ? selected.textContent : '';
+      trigger.disabled = !!selectEl.disabled;
+      trigger.setAttribute('aria-disabled', String(!!selectEl.disabled));
+    }
+
+    function closeMenu(returnFocus = false) {
+      if (!menuEl) return;
+      menuEl.remove();
+      menuEl = null;
+      trigger.classList.remove('open');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (outsideCleanup) {
+        outsideCleanup();
+        outsideCleanup = null;
+      }
+      if (activeSelectClose === closeMenu) activeSelectClose = null;
+      if (returnFocus) trigger.focus();
+    }
+
+    function selectOption(opt) {
+      if (!opt || opt.disabled) return;
+      const changed = selectEl.value !== opt.value;
+      selectEl.value = opt.value;
+      syncTrigger();
+      closeMenu(true);
+      if (changed) {
+        selectEl.dispatchEvent(new Event('input', { bubbles: true }));
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
+    function openMenu() {
+      if (selectEl.disabled) return;
+      if (menuEl) {
+        closeMenu();
+        return;
+      }
+      closeAllSelectMenus();
+
+      const allOpts = Array.from(selectEl.options);
+      const showSearch = allOpts.length >= 7;
+
+      menuEl = document.createElement('div');
+      menuEl.className = 'nk-select-menu';
+      menuEl.setAttribute('role', 'listbox');
+
+      let searchInput = null;
+      if (showSearch) {
+        const searchWrap = document.createElement('div');
+        searchWrap.className = 'nk-select-search-wrap';
+        searchInput = document.createElement('input');
+        searchInput.type = 'text';
+        searchInput.className = 'nk-select-search';
+        searchInput.placeholder = 'Search...';
+        searchInput.setAttribute('aria-label', 'Filter options');
+        searchWrap.appendChild(searchInput);
+        menuEl.appendChild(searchWrap);
+      }
+
+      const listEl = document.createElement('div');
+      listEl.className = 'nk-select-options';
+      menuEl.appendChild(listEl);
+
+      function renderOptions(query = '') {
+        const q = query.trim().toLowerCase();
+        const filtered = allOpts.filter((o) => !q || o.textContent.toLowerCase().includes(q));
+        listEl.innerHTML = '';
+        if (!filtered.length) {
+          const empty = document.createElement('div');
+          empty.className = 'nk-select-empty';
+          empty.textContent = 'No matches found';
+          listEl.appendChild(empty);
+          focusedIdx = -1;
+          return;
+        }
+        filtered.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'nk-select-option';
+          if (opt.value === selectEl.value && opt.index === selectEl.selectedIndex) {
+            btn.classList.add('selected');
+          }
+          if (opt.disabled) btn.classList.add('disabled');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', String(opt.index === selectEl.selectedIndex));
+          btn.innerHTML = `
+            <span class="nk-select-option-text">${escapeHtml(opt.textContent)}</span>
+            <svg class="nk-select-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          `;
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            selectOption(opt);
+          };
+          listEl.appendChild(btn);
+        });
+        const selIdx = filtered.findIndex((o) => o.index === selectEl.selectedIndex);
+        focusedIdx = selIdx >= 0 ? selIdx : 0;
+        updateFocused();
+      }
+
+      function updateFocused() {
+        const items = Array.from(listEl.querySelectorAll('.nk-select-option'));
+        items.forEach((el, idx) => el.classList.toggle('focused', idx === focusedIdx));
+        if (items[focusedIdx]) {
+          items[focusedIdx].scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function handleKeyDown(e) {
+        const items = Array.from(listEl.querySelectorAll('.nk-select-option'));
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeMenu(true);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (items.length) {
+            focusedIdx = (focusedIdx + 1) % items.length;
+            updateFocused();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (items.length) {
+            focusedIdx = (focusedIdx - 1 + items.length) % items.length;
+            updateFocused();
+          }
+        } else if (e.key === 'Enter') {
+          if (items[focusedIdx]) {
+            e.preventDefault();
+            items[focusedIdx].click();
+          }
+        }
+      }
+
+      renderOptions();
+      document.body.appendChild(menuEl);
+
+      // Position menu smartly (flip up if needed)
+      const rect = trigger.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const width = Math.min(Math.max(rect.width, 170), vw - 16);
+      const left = Math.min(Math.max(8, rect.left), vw - width - 8);
+      const spaceBelow = vh - rect.bottom - 10;
+      const spaceAbove = rect.top - 10;
+      const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+      const avail = openUp ? spaceAbove : spaceBelow;
+      const searchH = showSearch ? 49 : 0;
+
+      menuEl.style.width = `${width}px`;
+      menuEl.style.left = `${left}px`;
+      listEl.style.maxHeight = `${Math.max(120, Math.min(250, avail - searchH - 12))}px`;
+
+      if (openUp) {
+        menuEl.style.bottom = `${vh - rect.top + 6}px`;
+        menuEl.style.transformOrigin = 'bottom center';
+      } else {
+        menuEl.style.top = `${rect.bottom + 6}px`;
+        menuEl.style.transformOrigin = 'top center';
+      }
+
+      const selectedBtn = listEl.querySelector('.nk-select-option.selected');
+      if (selectedBtn) {
+        selectedBtn.scrollIntoView({ block: 'nearest' });
+      }
+
+      trigger.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      activeSelectClose = () => closeMenu(false);
+
+      if (searchInput) {
+        searchInput.oninput = () => renderOptions(searchInput.value);
+        searchInput.onkeydown = handleKeyDown;
+        setTimeout(() => searchInput && searchInput.focus(), 10);
+      }
+
+      const onDocPointerDown = (e) => {
+        if (menuEl && !menuEl.contains(e.target) && !trigger.contains(e.target)) {
+          closeMenu(false);
+        }
+      };
+      const onScrollOrResize = (e) => {
+        if (menuEl && e.type === 'scroll' && menuEl.contains(e.target)) return;
+        closeMenu(false);
+      };
+      const onTriggerKey = (e) => {
+        if (menuEl) handleKeyDown(e);
+      };
+
+      document.addEventListener('pointerdown', onDocPointerDown, true);
+      window.addEventListener('resize', onScrollOrResize);
+      window.addEventListener('scroll', onScrollOrResize, true);
+      trigger.addEventListener('keydown', onTriggerKey);
+
+      outsideCleanup = () => {
+        document.removeEventListener('pointerdown', onDocPointerDown, true);
+        window.removeEventListener('resize', onScrollOrResize);
+        window.removeEventListener('scroll', onScrollOrResize, true);
+        trigger.removeEventListener('keydown', onTriggerKey);
+      };
+    }
+
+    trigger.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openMenu();
+    };
+    trigger.onkeydown = (e) => {
+      if (!menuEl && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault();
+        openMenu();
+      }
+    };
+
+    // Clicking the field label focuses/opens the custom trigger
+    const fieldParent = wrapper.closest('.field');
+    if (fieldParent) {
+      const lbl = fieldParent.querySelector('label');
+      if (lbl && !lbl.dataset.nkBound) {
+        lbl.dataset.nkBound = '1';
+        lbl.style.cursor = 'pointer';
+        lbl.addEventListener('click', (e) => {
+          e.preventDefault();
+          trigger.focus();
+          openMenu();
+        });
+      }
+    }
+
+    selectEl.addEventListener('change', syncTrigger);
+    const mo = new MutationObserver(syncTrigger);
+    mo.observe(selectEl, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+
+    syncTrigger();
+  }
+
+  function enhanceSelects(root = document) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    root.querySelectorAll('select').forEach(enhanceSingleSelect);
+  }
+
+  return {
+    todayIso,
+    addDaysIso,
+    formatDate,
+    formatINR,
+    setCurrencySymbol,
+    getCurrencySymbol,
+    setDateFormat,
+    getDateFormat,
+    toPaise,
+    formatQty,
+    inPeriod,
+    escapeHtml,
+    toast,
+    openSheet,
+    closeSheet,
+    confirmSheet,
+    refreshIcons,
+    enhanceSelects,
+    closeAllSelectMenus,
+    t,
+    uid,
+    downloadFile,
+    generateSalt,
+    hashPin,
+    BiometricAdapter,
+  };
+})();

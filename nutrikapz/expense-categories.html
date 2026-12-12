@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F36B35" />
+  <title>Expense Categories – MycoFlow</title>
+  <link rel="icon" type="image/png" href="assets/branding/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/branding/icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/settings.css" />
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('nk_theme_mode');
+        var d = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (d) document.documentElement.classList.add('dark');
+        if (sessionStorage.getItem('nk_splash_shown') === '1') document.documentElement.classList.add('nk-skip-splash');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="expense-categories" data-settings-subpage="true">
+    <!-- Splash Screen -->
+  <div id="splashScreen" class="splash-screen" role="status" aria-label="Loading MycoFlow">
+    <div class="splash-center">
+      <div class="splash-logo-wrap">
+        <img src="assets/branding/splash-logo.png" alt="MycoFlow" class="splash-logo-img" />
+      </div>
+      <div class="splash-title">MycoFlow</div>
+      <div class="splash-sub">Mushroom business manager</div>
+    </div>
+    <div class="splash-bottom">
+      <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+      <div id="splashStatusText" class="splash-status">Starting MycoFlow...</div>
+      <div id="splashErrorBox" class="splash-error-box hidden">
+        <div id="splashErrorMsg" class="splash-error-msg">Unable to start MycoFlow.</div>
+        <button type="button" id="splashRetryBtn" class="splash-retry-btn">Retry</button>
+      </div>
+      <div class="splash-footer-brand">Made for your growing business.</div>
+    </div>
+  </div>
+
+  <!-- Main App Shell (Floating bottom nav removed on secondary Settings page) -->
+  <div class="app-shell">
+    <main id="appContent"></main>
+  </div>
+
+  <!-- Bottom Sheet Container -->
+  <div id="sheetBackdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 id="sheetTitle">Details</h3>
+        <button class="icon-btn" id="sheetCloseBtn" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastEl" class="toast hidden" role="alert"></div>
+
+  <!-- Bundled Offline Libraries -->
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/vendor/lucide.min.js"></script>
+
+  <!-- App Modules -->
+  <script src="js/utils.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/gdrive-backup.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/payments.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/sales.js"></script>
+  <script src="js/customers.js"></script>
+  <script src="js/expenses.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/production.js"></script>
+  <script src="js/suppliers.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

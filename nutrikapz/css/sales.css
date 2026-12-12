@@ -1,0 +1,573 @@
+/* Redesigned Sales Page Styles */
+
+.sales-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 10px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 30;
+}
+
+.sales-header-left {
+  min-width: 0;
+}
+
+.sales-title {
+  font-size: 31px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  line-height: 1.1;
+  margin: 0;
+  color: var(--text);
+}
+
+.sales-subtitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin: 4px 0 0;
+}
+
+.sales-cal-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--peach);
+  color: var(--orange);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.16s ease;
+}
+
+.sales-cal-btn:active {
+  transform: scale(0.94);
+}
+
+.sales-cal-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sales-cal-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--orange-deep);
+  border: 2px solid var(--peach);
+}
+
+/* Financial Overview Card */
+.sales-overview-card {
+  background: var(--peach);
+  border-radius: 24px;
+  padding: 18px 20px 20px;
+  margin-bottom: 14px;
+}
+
+.sales-overview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.sales-overview-lbl {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.sales-period-wrap {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.sales-period-wrap .nk-select {
+  width: auto;
+}
+
+.sales-period-wrap .nk-select-trigger {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border-color: rgba(243, 107, 53, 0.22);
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 12.5px;
+  font-weight: 600;
+  gap: 6px;
+}
+
+body.dark .sales-period-wrap .nk-select-trigger {
+  background: rgba(30, 30, 28, 0.65);
+  border-color: rgba(243, 107, 53, 0.3);
+}
+
+.sales-overview-total {
+  font-size: clamp(32px, 8.5vw, 38px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.12;
+  color: var(--text);
+  margin: 4px 0 14px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.sales-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(243, 107, 53, 0.2);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.sales-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--orange);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sales-overview-split {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sales-split-col {
+  min-width: 0;
+}
+
+.sales-split-col.right {
+  text-align: right;
+}
+
+.sales-split-meta {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.sales-split-val {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary Action Pills */
+.sales-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.sales-pill-btn {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+  white-space: nowrap;
+}
+
+.sales-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.sales-pill-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.sales-pill-primary {
+  border: none;
+  background: var(--orange);
+  color: #FFFFFF;
+}
+
+.sales-pill-primary:hover {
+  background: var(--orange-deep);
+}
+
+.sales-pill-outline {
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.sales-pill-outline svg {
+  color: var(--orange);
+}
+
+/* Transactions Header, Search & Segmented Control */
+.sales-tx-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sales-tx-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  margin: 0;
+  color: var(--text);
+}
+
+.sales-tx-count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sales-search-field {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  transition: border-color 0.16s ease;
+}
+
+.sales-search-field:focus-within {
+  border-color: var(--orange);
+}
+
+.sales-search-field svg {
+  width: 17px;
+  height: 17px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sales-search-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.sales-search-field input::placeholder {
+  color: var(--text-muted);
+}
+
+.sales-filter-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+
+.sales-filter-btn:active {
+  transform: scale(0.95);
+}
+
+.sales-filter-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sales-filter-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.sales-seg-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  margin-bottom: 14px;
+}
+
+.sales-seg-btn {
+  min-height: 34px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+.sales-seg-btn.active {
+  background: var(--nav-bg);
+  color: #FFFFFF;
+}
+
+body.dark .sales-seg-btn.active {
+  background: #F4F3F0;
+  color: #181818;
+}
+
+/* Active Date Chip */
+.sales-active-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sales-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--peach);
+  color: var(--orange-deep);
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+body.dark .sales-active-chip {
+  color: var(--orange);
+}
+
+/* Flat Date-Grouped Transaction Rows */
+.sales-date-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 14px 0 6px;
+}
+
+.sales-tx-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.sales-tx-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 4px;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.sales-tx-row:last-child {
+  border-bottom: none;
+}
+
+.sales-tx-row:active {
+  background: var(--surface-alt);
+  border-radius: 12px;
+}
+
+.sales-tx-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--peach);
+  color: var(--orange);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sales-tx-ico svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sales-tx-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.sales-tx-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sales-tx-meta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sales-tx-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.sales-tx-amount {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-tx-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.sales-tx-status svg {
+  width: 13px;
+  height: 13px;
+}
+
+.sales-tx-status.paid { color: var(--success); }
+.sales-tx-status.partial { color: var(--orange); }
+.sales-tx-status.unpaid { color: var(--error); }
+.sales-tx-status.cancelled { color: var(--text-muted); }
+
+/* Detail Sheet & Workflow Steps */
+.sale-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.sale-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--peach);
+  color: var(--orange-deep);
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+body.dark .sale-step-num {
+  color: var(--orange);
+}
+
+.sale-step-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sale-summary-box {
+  background: var(--peach);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin: 12px 0 14px;
+}
+
+.sale-summary-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.sale-summary-line.total {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(243, 107, 53, 0.22);
+  margin-bottom: 0;
+}
+
+.sale-detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.sale-detail-actions .btn {
+  width: 100%;
+}
+
+@media (max-width: 350px) {
+  .sales-header { padding: 16px 14px 8px; }
+  .sales-overview-card { padding: 16px; }
+  .sales-actions-row { gap: 8px; }
+  .sales-pill-btn { font-size: 13px; padding: 10px 10px; }
+}
