@@ -89,14 +89,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen>
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (ctx, i) {
                   final e = list[i];
+                  final Widget? image = buildLocalFileImage(
+                    e.receiptImagePath,
+                    width: 42,
+                    height: 42,
+                  );
                   return Card(
                     child: ListTile(
-                      leading: (buildLocalFileImage(e.receiptImagePath,
-                                  width: 42, height: 42)
-                              case final img?)
+                      leading: image != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: img,
+                              child: image,
                             )
                           : const Icon(Icons.receipt_outlined,
                               color: AppColors.forestGreen),

@@ -134,7 +134,10 @@ class _StockScreenState extends ConsumerState<StockScreen>
                       ],
                     ),
                   ),
-                  ...products.map((p) => Card(
+                  ...products.map((p) {
+                    final Widget? image =
+                        buildLocalFileImage(p.imagePath, width: 44, height: 44);
+                    return Card(
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           onTap: () => showModalBottomSheet(
@@ -143,12 +146,10 @@ class _StockScreenState extends ConsumerState<StockScreen>
                             useSafeArea: true,
                             builder: (_) => ProductFormSheet(existing: p),
                           ),
-                          leading: (buildLocalFileImage(p.imagePath,
-                                      width: 44, height: 44)
-                                  case final img?)
+                          leading: image != null
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: img,
+                                  child: image,
                                 )
                               : Container(
                                   width: 44,
@@ -237,7 +238,8 @@ class _StockScreenState extends ConsumerState<StockScreen>
                             ],
                           ),
                         ),
-                      )),
+                      );
+                  }),
                 ],
               );
             },
