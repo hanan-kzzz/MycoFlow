@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          # AGP 9.3.1's bundled lint parser calls Java 21 collection APIs.
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
