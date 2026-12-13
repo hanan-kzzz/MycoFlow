@@ -4,13 +4,22 @@ MycoFlow helps mushroom growers manage stock, sales, invoices, customer and supp
 
 ## Run the desktop app
 
-From the repository root, start the local server with Python.
+Install Python 3 and open a terminal in the repository root. If you are starting from GitHub, clone the repository first.
+
+```powershell
+git clone https://github.com/hanan-kzzz/MycoFlow.git
+cd MycoFlow
+```
+
+Start the local server.
 
 ```powershell
 python -m http.server 8765 --bind 127.0.0.1 --directory nutrikapz
 ```
 
 Open [MycoFlow](http://127.0.0.1:8765/index.html). The first launch opens onboarding. Returning users go to the dashboard or PIN screen. Use the same browser profile, address, and port to access the same local records.
+
+Keep the terminal running while you use the browser app. Press **Ctrl+C** in that terminal to stop the server.
 
 ## Find your way around
 
@@ -19,6 +28,66 @@ Open [MycoFlow](http://127.0.0.1:8765/index.html). The first launch opens onboar
 - **Customers** and **Suppliers** show account balances and provide individual and combined outstanding PDFs.
 - **More → Settings → Business Details** manages owner and business identity, profile images, contact information, and GST.
 - **More → Settings → Backup & Restore** exports and restores JSON backups and opens optional Google Drive backup controls.
+
+## Record a sale from start to finish
+
+1. Open **Stock → Add Product**. Enter the product name, unit, selling price, cost price, and opening quantity. For example, an oyster mushroom product sold in 200 g packs uses `packet` as the unit. Enter five packets for 1 kg of packed stock.
+2. Open **Sales → New Sale**. Choose Walk-in Customer or search for a customer by name or phone. Use the customer-add button if the customer is new.
+3. Choose the product and enter the quantity. Review the price, discount, and invoice total.
+4. Choose **Full Payment**, **Partial**, or **Pay Later**. A one-packet ₹80 sale marked Pay Later records ₹80 due and reduces the stock by one packet.
+5. Save the sale. The invoice opens with **Share Invoice PDF**. On phones that support file sharing, choose WhatsApp from the share menu. On desktop, attach the downloaded PDF in WhatsApp.
+6. To collect a balance later, open the customer account and choose **Receive Payment**. Search for a specific invoice or choose the oldest-first option to allocate across pending invoices.
+
+## Suppliers, expenses, and reports
+
+- **Suppliers** records raw-material purchases and tracks amounts paid and due. Use the supplier menu for a combined balance PDF, or open a supplier with a balance due for an individual PDF.
+- **Customers** provides a combined balance PDF for internal review and an individual balance PDF on each account with money due. Use individual PDFs when sharing externally.
+- **Production** tracks cultivation batches, harvests, and pickle conversion.
+- **Expenses** records operating costs. **Analytics** summarizes sales, expenses, profit, and cash flow for the selected period. Sales revenue and money received can differ when invoices are unpaid.
+
+## Storage and backups
+
+The web app stores business data in IndexedDB. Browser records are tied to the exact origin, including hostname and port, and to the browser profile. `localhost:8765` and `127.0.0.1:8765` have separate records. The Capacitor app also has its own local database.
+
+To move data between installations, export a JSON backup under **Backup & Restore**, then use the restore option in the destination app. Export the destination's existing data before restoring. Backup exports contain business records, so store them privately.
+
+Google Drive is optional and requires an internet connection and a configured Google OAuth client. Local data entry uses the current device. For the desktop web app, keep the local server available when opening or reloading a page.
+
+## Build the Capacitor Android app
+
+Install Node.js with npm, Java 17, and an Android SDK with API 34. Configure the SDK path in Android Studio or the local Gradle environment.
+
+```powershell
+cd nutrikapz-android
+npm ci
+npm run sync
+cd android
+.\gradlew.bat assembleDebug
+```
+
+From the repository root, the debug APK is generated at `nutrikapz-android/android/app/build/outputs/apk/debug/app-debug.apk`. On macOS or Linux, use `./gradlew assembleDebug` from the Android directory. Run sync again before rebuilding after changes to `nutrikapz/`.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `nutrikapz/` | Browser app and source files packaged by Capacitor |
+| `nutrikapz/js/` | App startup, IndexedDB access, workflows, and PDF exports |
+| `nutrikapz/css/` | Theme tokens, responsive layouts, and page styles |
+| `nutrikapz-android/` | Capacitor configuration and Gradle Android project |
+| `docs/` | Guides for individual screens |
+| `reports/` and `testing-reports/` | Historical QA results and known limitations |
+| `lib/`, `android/`, `test/` | Separate Flutter implementation and its tests |
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| The desktop link refuses to connect | Confirm the Python server is running on port 8765 and serves the `nutrikapz` directory. |
+| Setup appears again or records look empty | Check that you opened the usual browser profile and the same hostname and port. |
+| A recent UI change does not appear | Reload the page. On Windows, use **Ctrl+Shift+R** to refresh cached scripts and styles. |
+| WhatsApp does not appear when sharing | Download the PDF and attach it from WhatsApp. Available sharing apps depend on the device and browser. |
+| A UI change is missing from the Android app | Sync the web source into Capacitor and build a fresh APK. |
 
 See [Design](DESIGN.md), [Data storage](DATABASE.md), and the [Business Details guide](docs/BUSINESS-DETAILS.md).
 
@@ -62,7 +131,7 @@ lib/
 
 ### Prerequisites
 
-- Flutter SDK (3.10+ / 3.50+)
+- Flutter SDK with a Dart version compatible with the constraint in [pubspec.yaml](pubspec.yaml)
 - Android SDK (API 26+ / Android 8.0+)
 - Java 17
 
