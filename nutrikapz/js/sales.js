@@ -1,4 +1,80 @@
 window.NKSales = (() => {
+  function bindCustomerPicker(body, customers, initialId) {
+    const root = body.querySelector('.sale-picker');
+    const input = root.querySelector('input');
+    const list = root.querySelector('#saleMatches');
+    const clear = root.querySelector('#saleClear');
+    let selected, active, matches;
+    const close = () => {
+      list.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      active = -1;
+    };
+    function choose(customer) {
+      selected = customer;
+      input.value = customer?.name || '';
+      clear.hidden = !customer;
+      close();
+    }
+    function create() {
+      close();
+      NKCustomers.openCustomerForm(null, customer => {
+        customers.push(customer);
+        choose(customer);
+      }, { name: selected ? '' : input.value.trim() });
+    }
+    function show() {
+      const query = selected ? '' : input.value.trim().toLowerCase();
+      const digits = query.replace(/\D/g, '');
+      matches = customers.filter(c => (!c.archived || c.id === initialId) &&
+        (c.name.toLowerCase().includes(query) ||
+          (digits && String(c.phone || '').replace(/\D/g, '').includes(digits))));
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+      list.innerHTML = matches.length ? matches.map((c,i) =>
+        `<div role="option" id="saleMatch${i}" aria-selected="false"><strong>${escapeHtml(c.name)}</strong><small>${escapeHtml(c.phone || '—')}</small></div>`
+      ).join('') : '<small>No customers found</small><div role="option" id="saleMatch0" aria-selected="false">+ Add new customer</div>';
+      list.scrollTop = 0;
+      list.hidden = false;
+      input.setAttribute('aria-expanded','true');
+    }
+    function pick(i) {
+      if (!matches.length) return create();
+      choose(matches[i]);
+      input.blur();
+    }
+    input.onfocus = () => { if (selected) input.select(); show(); };
+    input.onclick = () => { if (list.hidden) show(); if (selected) input.select(); };
+    input.oninput = () => { selected = null; clear.hidden = !input.value; show(); };
+    input.onkeydown = e => {
+      if (e.key === 'Tab') return close();
+      if (!['ArrowDown','ArrowUp','Escape','Enter'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === 'Escape') return close();
+      if (list.hidden) show();
+      if (e.key === 'Enter') return pick(Math.max(0, active));
+      const options = list.querySelectorAll('[role=option]');
+      if (active >= 0) options[active].setAttribute('aria-selected', 'false');
+      active = e.key === 'ArrowDown' ? (active + 1) % options.length :
+        active <= 0 ? options.length - 1 : active - 1;
+      options[active].setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', options[active].id);
+      options[active].scrollIntoView({ block: 'nearest' });
+    };
+    list.onmousedown = e => e.preventDefault();
+    list.onclick = e => {
+      const option = e.target.closest('[role=option]');
+      if (option) pick(Number(option.id.slice('saleMatch'.length)));
+    };
+    clear.onclick = () => { choose(null); input.focus(); };
+    root.querySelector('#saleCreate').onclick = create;
+    body.querySelector('#saleForm').onpointerdown = e => { if (!root.contains(e.target)) close(); };
+    input.onblur = close;
+    choose(customers.find(c => initialId ? c.id === initialId : c.isWalkIn));
+    return () => selected?.id;
+  }
+
   const {
     formatINR,
     formatQty,
@@ -103,9 +179,15 @@ window.NKSales = (() => {
           <span class="sale-step-title">Select Customer</span>
         </div>
         <div class="field" style="margin-bottom:6px;">
-          <select id="saleCust">
-            ${customers.map((c) => `<option value="${c.id}" ${(isEdit ? c.id === existingSale.customerId : (opts.customerId ? c.id === opts.customerId : c.isWalkIn)) ? 'selected' : ''}>${escapeHtml(c.name)}${c.isWalkIn ? '' : ` (${escapeHtml(c.type)})`}</option>`).join('')}
-          </select>
+          <div class="sale-picker">
+            <div class="sale-search">
+              <i data-lucide="search"></i>
+              <input id="saleSearchCustomer" role="combobox" aria-label="Customer" aria-autocomplete="list" aria-controls="saleMatches" aria-expanded="false" placeholder="Search customer..." autocomplete="off">
+              <button type="button" aria-label="Clear customer" id="saleClear"><i data-lucide="x"></i></button>
+              <div id="saleMatches" role="listbox" aria-label="Customers" hidden></div>
+            </div>
+            <button type="button" id="saleCreate" title="Add Customer" aria-label="Add Customer"><i data-lucide="user-plus"></i></button>
+          </div>
         </div>
 
         <div class="sale-step-head" style="justify-content:space-between;">
@@ -200,6 +282,7 @@ window.NKSales = (() => {
         <button type="submit" class="btn btn-primary" id="saleSubmitBtn">${isEdit ? 'Save Changes' : 'Confirm Sale'}</button>
       </form>
     `, (body) => {
+      const selectedId = bindCustomerPicker(body, customers, isEdit ? existingSale.customerId : opts.customerId);
       let payOpt = initPayOpt;
       const linesWrap = body.querySelector('#linesContainer');
       const discInput = body.querySelector('#saleDisc');
@@ -309,6 +392,8 @@ window.NKSales = (() => {
       body.querySelector('#saleForm').onsubmit = async (e) => {
         e.preventDefault();
         if (isSubmitting) return;
+        const customerId = selectedId();
+        if (!customerId) return toast('Select a customer or choose Walk-in Customer.');
         const validLines = lines.filter((l) => l.qty > 0);
         if (!validLines.length) return toast('Add at least one item with quantity > 0.');
 
@@ -378,7 +463,7 @@ window.NKSales = (() => {
               await NKDB.put('customers', oldCust);
             }
 
-            const newCustId = body.querySelector('#saleCust').value;
+            const newCustId = customerId;
             const newCust = await NKDB.getById('customers', newCustId);
             const balancePaise = Math.max(0, tot - paidPaise);
 
@@ -440,7 +525,7 @@ window.NKSales = (() => {
             const prefix = await NKDB.getSetting('invoice_prefix', '#S');
             await NKDB.setSetting('invoice_counter', counter);
             const invoiceNumber = `${prefix || '#S'}${String(counter).padStart(4, '0')}`;
-            const custId = body.querySelector('#saleCust').value;
+            const custId = customerId;
             const cust = await NKDB.getById('customers', custId);
             const saleDate = body.querySelector('#saleDate').value;
             const method = payOpt === 'later' ? 'Pay Later' : body.querySelector('#saleMethod').value;
@@ -509,7 +594,8 @@ window.NKSales = (() => {
             closeSheet();
             toast(`Sale ${invoiceNumber} completed!`);
             if (opts.onDone) await opts.onDone();
-            window.NKApp.refresh();
+            await window.NKApp.refresh();
+            await openSaleDetail(saleId, { justSaved: true });
           }
         } catch (err) {
           toast(err.message);
@@ -525,7 +611,7 @@ window.NKSales = (() => {
     return openSaleFormSheet(null, opts);
   }
 
-  async function openSaleDetail(saleId) {
+  async function openSaleDetail(saleId, { justSaved = false } = {}) {
     const sale = await NKDB.getById('sales', saleId);
     if (!sale) return;
     const customer = await NKDB.getById('customers', sale.customerId);
@@ -551,10 +637,16 @@ window.NKSales = (() => {
     const collectedPct = sale.totalPaise > 0 ? Math.min(100, Math.round((sale.paidPaise / sale.totalPaise) * 100)) : 0;
 
     openSheet(`Invoice ${sale.invoiceNumber}`, `
-      <div class="surface-card" id="printableInvoice" style="padding:16px;">
+      <div class="invoice-share-bar no-print">
+        ${justSaved ? '<span class="invoice-saved-label" role="status">Sale saved</span>' : ''}
+        <button type="button" class="btn btn-primary" id="shareInvBtn">
+          <i data-lucide="share-2" aria-hidden="true"></i> Share Invoice PDF
+        </button>
+      </div>
+      <div class="surface-card sale-invoice-paper" id="printableInvoice">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px;">
           <div style="display:flex;align-items:flex-start;gap:10px;min-width:0;">
-            ${logoUrl ? `<img src="${logoUrl}" alt="${escapeHtml(bizName)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid var(--divider);" />` : ''}
+            ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(bizName)}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid var(--divider);" />` : ''}
             <div style="min-width:0;">
               <strong style="font-size:17px;color:var(--orange);">${escapeHtml(bizName)}</strong>
               <div class="text-muted" style="font-size:12px;">${escapeHtml(sale.invoiceNumber)} · ${formatDate(sale.date)}</div>
@@ -625,8 +717,7 @@ window.NKSales = (() => {
       <div class="sale-detail-actions no-print">
         ${!sale.cancelled && sale.balancePaise > 0 ? `<button class="btn btn-primary btn-sm" id="payInvBtn"><i data-lucide="hand-coins"></i> Receive Payment</button>` : ''}
         ${!sale.cancelled ? `<button class="btn btn-outline btn-sm" id="editInvBtn"><i data-lucide="pencil"></i> Edit Sale</button>` : ''}
-        <button class="btn btn-outline btn-sm" id="shareInvBtn"><i data-lucide="share-2"></i> Share Invoice</button>
-        ${!sale.cancelled ? `<button class="btn btn-danger btn-sm" id="cancelInvBtn"><i data-lucide="x-circle"></i> Cancel Sale</button>` : ''}
+        ${!sale.cancelled ? `<button class="btn btn-outline btn-sm invoice-cancel-btn" id="cancelInvBtn"><i data-lucide="x-circle"></i> Cancel Sale</button>` : ''}
       </div>
     `, (body) => {
       const payBtn = body.querySelector('#payInvBtn');
@@ -643,26 +734,7 @@ window.NKSales = (() => {
         editBtn.onclick = () => openSaleFormSheet(sale);
       }
 
-      body.querySelector('#shareInvBtn').onclick = async () => {
-        const linesText = items.map((it) => `• ${it.productName} (${formatQty(it.qty, it.unit)} × ${formatINR(it.unitPricePaise)}) = ${formatINR(it.totalPaise, true)}`).join('\n');
-        const text = `${bizName} — Invoice ${sale.invoiceNumber}\nDate: ${formatDate(sale.date)}\nCustomer: ${sale.customerName}\n\n${linesText}\n\nTotal: ${formatINR(sale.totalPaise, true)}\nReceived: ${formatINR(sale.paidPaise, true)}\nOutstanding: ${formatINR(sale.balancePaise, true)}\nStatus: ${sale.status}`;
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: `Invoice ${sale.invoiceNumber}`, text });
-            return;
-          } catch (_) {
-            // Fall back to clipboard or print if user dismissed or share unavailable
-          }
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          try {
-            await navigator.clipboard.writeText(text);
-            toast('Invoice details copied to clipboard!');
-            return;
-          } catch (_) {}
-        }
-        window.print();
-      };
+      body.querySelector('#shareInvBtn').onclick = () => NKUtils.invoicePdf(allSettings, sale, items);
 
       const cancelBtn = body.querySelector('#cancelInvBtn');
       if (cancelBtn) {

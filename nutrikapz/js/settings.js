@@ -627,9 +627,16 @@ window.NKSettings = (() => {
     let logoData = s.business_logo || '';
 
     container.innerHTML = `
-      ${renderHeader('Edit Profile')}
-      <div class="settings-body view-enter">
-        <!-- Personal Profile Photograph -->
+      ${renderHeader(document.body.dataset.page === 'business-details' ? 'Business Details' : 'Edit Profile')}
+      <div class="settings-body view-enter business-profile">
+        <form id="bpForm">
+          <section class="business-profile-card">
+          <div class="field"><label for="bpOwner">Owner Name</label><input id="bpOwner" placeholder="Owner full name" value="${escapeHtml(ownerName)}" /></div>
+          <div class="field"><label for="bpName">Business Name</label><input id="bpName" required value="${escapeHtml(bizName)}" /></div>
+          <div class="field"><label for="bpType">Business type</label><input id="bpType" placeholder="Mushroom Business" value="${escapeHtml(bizType)}" /></div>
+          </section>
+        <details class="business-profile-card">
+          <summary>Photos &amp; logo</summary>
         <div class="settings-photo-card">
           <div class="settings-photo-preview" id="bpPhotoPreview">
             ${photoSrc ? `<img src="${escapeHtml(photoSrc)}" alt="Profile" />` : escapeHtml(getInitials(ownerName || bizName))}
@@ -647,7 +654,7 @@ window.NKSettings = (() => {
         <!-- Business Logo -->
         <div class="settings-photo-card">
           <div class="settings-photo-preview" id="bpLogoPreview">
-            ${logoData ? `<img src="${logoData}" alt="Business Logo" />` : escapeHtml(getInitials(bizName))}
+            ${logoData ? `<img src="${escapeHtml(logoData)}" alt="Business Logo" />` : escapeHtml(getInitials(bizName))}
           </div>
           <div>
             <div class="fw-600" style="font-size:14.5px;">Business Logo</div>
@@ -659,17 +666,17 @@ window.NKSettings = (() => {
           </div>
         </div>
 
-        <form id="bpForm">
-          <div class="field"><label>Owner Name</label><input id="bpOwner" placeholder="Owner full name" value="${escapeHtml(ownerName)}" /></div>
-          <div class="field"><label>Business Name</label><input id="bpName" required value="${escapeHtml(bizName)}" /></div>
-          <div class="field"><label>Business Subtitle / Type</label><input id="bpType" placeholder="Mushroom Business" value="${escapeHtml(bizType)}" /></div>
+        </details>
+          <details class="business-profile-card">
+          <summary>Contact &amp; billing</summary>
           <div class="grid-2">
-            <div class="field"><label>Phone Number</label><input id="bpPhone" type="tel" placeholder="+91 98765 43210" value="${escapeHtml(s.business_phone || '')}" /></div>
-            <div class="field"><label>Email Address</label><input id="bpEmail" type="email" placeholder="hello@nutrikapz.in" value="${escapeHtml(s.business_email || '')}" /></div>
+            <div class="field"><label for="bpPhone">Phone Number</label><input id="bpPhone" type="tel" placeholder="+91 98765 43210" value="${escapeHtml(s.business_phone || '')}" /></div>
+            <div class="field"><label for="bpEmail">Email Address</label><input id="bpEmail" type="email" placeholder="name@example.com" value="${escapeHtml(s.business_email || '')}" /></div>
           </div>
-          <div class="field"><label>Business Address</label><textarea id="bpAddress" rows="2" placeholder="Street, City, State, PIN">${escapeHtml(s.business_address || '')}</textarea></div>
-          <div class="field"><label>GST Number (Optional)</label><input id="bpGst" placeholder="e.g. 32ABCDE1234F1Z5" value="${escapeHtml(s.business_gst || '')}" /></div>
-          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">Save Profile</button>
+          <div class="field"><label for="bpAddress">Business Address</label><textarea id="bpAddress" rows="2" placeholder="Street, City, State, PIN">${escapeHtml(s.business_address || '')}</textarea></div>
+          <div class="field"><label for="bpGst">GST Number (Optional)</label><input id="bpGst" placeholder="e.g. 32ABCDE1234F1Z5" value="${escapeHtml(s.business_gst || '')}" /></div>
+          </details>
+          <div class="business-profile-footer"><button type="submit" class="btn btn-primary"><i data-lucide="check" aria-hidden="true"></i> Save changes</button></div>
         </form>
       </div>
     `;
@@ -723,7 +730,12 @@ window.NKSettings = (() => {
       };
     }
 
-    container.querySelector('#bpForm').onsubmit = async (e) => {
+    const profileForm = container.querySelector('#bpForm');
+    profileForm.addEventListener('invalid', event => {
+      const section = event.target.closest('details');
+      if (section) section.open = true;
+    }, true);
+    profileForm.onsubmit = async (e) => {
       e.preventDefault();
       await NKDB.setSetting('owner_name', container.querySelector('#bpOwner').value.trim());
       await NKDB.setSetting('business_name', container.querySelector('#bpName').value.trim() || 'Nutrikapz');
@@ -1311,8 +1323,8 @@ window.NKSettings = (() => {
 
     container.innerHTML = `
       ${renderHeader('Backup & Restore')}
-      <div class="settings-body view-enter">
-        <div class="settings-list" style="border-top:none;">
+      <div class="settings-body backup-settings view-enter">
+        <div class="settings-list backup-status">
           <div class="settings-row settings-row--static">
             <i data-lucide="clock" class="settings-row-icon"></i>
             <div class="settings-row-main"><div class="settings-row-title">Last Successful Backup</div></div>
@@ -1325,12 +1337,12 @@ window.NKSettings = (() => {
           </div>
         </div>
 
-        <div class="settings-section-label">Google Drive Backup (Private App Folder)</div>
+        <h2 class="settings-section-label">Google Drive</h2>
         <div class="settings-list">
           <button type="button" class="settings-row" id="brGdriveSetupBtn">
             <i data-lucide="cloud" class="settings-row-icon" style="color:${gdStatus.connected ? 'var(--success)' : 'var(--orange)'};"></i>
             <div class="settings-row-main">
-              <div class="settings-row-title">${gdStatus.connected ? (gdStatus.email || gdStatus.name || 'Google Drive Connected') : 'Connect Google Drive'}</div>
+              <div class="settings-row-title">${gdStatus.connected ? escapeHtml(gdStatus.email || gdStatus.name || 'Google Drive Connected') : 'Connect Google Drive'}</div>
               <div class="settings-row-sub">${gdStatus.connected ? 'Private appDataFolder access · Tap to manage or disconnect' : (gdStatus.configured ? 'Back up records privately to your Google Drive' : 'Google OAuth Client ID required')}</div>
             </div>
             <span class="settings-row-value ${gdStatus.connected ? 'text-success' : ''}">${gdStatus.connected ? 'Connected' : 'Optional'}</span>
@@ -1339,7 +1351,7 @@ window.NKSettings = (() => {
           <button type="button" class="settings-row" id="brGdriveNowBtn">
             <i data-lucide="cloud-upload" class="settings-row-icon" style="color:var(--orange);"></i>
             <div class="settings-row-main">
-              <div class="settings-row-title">Back Up to Google Drive Now</div>
+              <div class="settings-row-title">Back up now</div>
               <div class="settings-row-sub">${lastGdriveAt ? `Last synced: ${escapeHtml(formatDate(lastGdriveAt))}` : 'Upload versioned JSON backup to appDataFolder'}</div>
             </div>
             <i data-lucide="chevron-right" class="settings-row-chevron"></i>
@@ -1356,7 +1368,7 @@ window.NKSettings = (() => {
           <button type="button" class="settings-row" id="brEncryptBtn">
             <i data-lucide="lock" class="settings-row-icon"></i>
             <div class="settings-row-main">
-              <div class="settings-row-title">Encrypted Cloud Backups (AES-GCM)</div>
+              <div class="settings-row-title">Backup encryption</div>
               <div class="settings-row-sub">${encryptEnabled ? 'Protected with your backup passphrase' : 'Optional passphrase encryption for cloud files'}</div>
             </div>
             <span class="settings-row-value ${encryptEnabled ? 'text-success' : ''}">${encryptEnabled ? 'On' : 'Off'}</span>
@@ -1388,7 +1400,7 @@ window.NKSettings = (() => {
           </div>
         ` : ''}
 
-        <div class="settings-section-label">Local Backup Actions</div>
+        <h2 class="settings-section-label">Local files</h2>
         <div class="settings-list">
           <button type="button" class="settings-row" id="brExportBtn">
             <i data-lucide="download" class="settings-row-icon"></i>
@@ -1420,6 +1432,7 @@ window.NKSettings = (() => {
     `;
 
     bindHeaderEvents(container, false);
+    NKUtils.refreshIcons();
 
     container.querySelector('#brGdriveNowBtn').onclick = async () => {
       try {

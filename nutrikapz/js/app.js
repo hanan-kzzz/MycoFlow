@@ -1,4 +1,14 @@
 window.NKApp = (() => {
+  function entryHero() {
+    return `<div class="mf-entry">
+      <div class="mf-wordmark"><img src="assets/branding/app-icon.png" alt="">MycoFlow</div>
+      <div class="mf-portrait" aria-hidden="true">
+        <img src="assets/branding/owner-farmer-global.png" alt="">
+        <span><i data-lucide="sprout"></i></span>
+        <span><i data-lucide="chart-no-axes-combined"></i></span>
+      </div>
+    </div>`;
+  }
   const ROUTE_FILES = {
     home: 'index.html',
     sales: 'sales.html',
@@ -144,6 +154,8 @@ window.NKApp = (() => {
   }
 
   function showSplashError(errMsg) {
+    document.documentElement.classList.remove('nk-skip-splash');
+    document.getElementById('splashScreen')?.classList.remove('hide');
     const loader = document.querySelector('.splash-loader');
     const status = document.getElementById('splashStatusText');
     const errBox = document.getElementById('splashErrorBox');
@@ -301,25 +313,29 @@ window.NKApp = (() => {
         if (splash) splash.classList.add('hide');
         const bioSupported = NKUtils.BiometricAdapter && NKUtils.BiometricAdapter.isSupported();
         NKUtils.openSheet('Unlock MycoFlow', `
-          <form id="unlockForm">
-            <p class="text-muted" style="margin:0 0 14px;font-size:13.5px;">Enter your application PIN to continue.</p>
+          ${entryHero()}
+          <form id="unlockForm" class="mf-access">
+            <h1>Welcome back</h1>
+            <p>Enter your PIN to open MycoFlow.</p>
             <div class="field">
-              <label>Application PIN</label>
-              <input id="uPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" autofocus required />
+              <label for="uPin">Application PIN</label>
+              <input id="uPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" required />
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Unlock</button>
+            <button type="submit" class="btn btn-primary">Unlock <i data-lucide="arrow-right"></i></button>
             ${bioSupported ? `<button type="button" id="uBioBtn" class="btn btn-outline" style="width:100%;margin-top:10px;"><i data-lucide="fingerprint"></i> Use Biometrics</button>` : ''}
           </form>
         `, (body) => {
           document.getElementById('sheetCloseBtn').classList.add('hidden');
           const backdrop = document.getElementById('sheetBackdrop');
           const origClick = backdrop.onclick;
+          backdrop.classList.add('mf-locked');
           backdrop.onclick = null;
           const finishUnlock = async () => {
             sessionStorage.setItem('nk_unlocked', '1');
             updateLastActive();
             document.getElementById('sheetCloseBtn').classList.remove('hidden');
             backdrop.onclick = origClick;
+            backdrop.classList.remove('mf-locked');
             NKUtils.closeSheet();
             await renderCurrentPage(pageRoute);
             if (window.NKGDrive) NKGDrive.checkDailyBackup();
@@ -576,5 +592,5 @@ window.NKApp = (() => {
   });
 
   document.addEventListener('DOMContentLoaded', init);
-  return { VERSION, navigate, refresh, applyThemeAndLang };
+  return { VERSION, navigate, refresh, applyThemeAndLang, entryHero };
 })();

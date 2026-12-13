@@ -401,7 +401,8 @@ window.NKUtils = (() => {
       closeAllSelectMenus();
 
       const allOpts = Array.from(selectEl.options);
-      const showSearch = allOpts.length >= 7;
+      const searchPlaceholder = selectEl.dataset.searchPlaceholder;
+      const showSearch = Boolean(searchPlaceholder) || allOpts.length >= 7;
 
       menuEl = document.createElement('div');
       menuEl.className = 'nk-select-menu';
@@ -414,8 +415,8 @@ window.NKUtils = (() => {
         searchInput = document.createElement('input');
         searchInput.type = 'text';
         searchInput.className = 'nk-select-search';
-        searchInput.placeholder = 'Search...';
-        searchInput.setAttribute('aria-label', 'Filter options');
+        searchInput.placeholder = searchPlaceholder || 'Search...';
+        searchInput.setAttribute('aria-label', searchPlaceholder || 'Filter options');
         searchWrap.appendChild(searchInput);
         menuEl.appendChild(searchWrap);
       }
@@ -426,7 +427,10 @@ window.NKUtils = (() => {
 
       function renderOptions(query = '') {
         const q = query.trim().toLowerCase();
-        const filtered = allOpts.filter((o) => !q || o.textContent.toLowerCase().includes(q));
+        const filtered = allOpts.filter((option) => {
+          const searchableText = option.textContent + ' ' + (option.dataset.searchText || '');
+          return !q || searchableText.toLowerCase().includes(q);
+        });
         listEl.innerHTML = '';
         if (!filtered.length) {
           const empty = document.createElement('div');
@@ -603,6 +607,220 @@ window.NKUtils = (() => {
     root.querySelectorAll('select').forEach(enhanceSingleSelect);
   }
 
+  function makeReportPdf(title, lines, drawInvoice) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1190;
+    canvas.height = 1684;
+    const ctx = canvas.getContext('2d');
+    const parts = [];
+    const offsets = [0];
+    let length = 0;
+    function append(value) {
+      const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value;
+      parts.push(bytes);
+      length += bytes.length;
+    }
+    function object(id, value, bytes) {
+      offsets[id] = length;
+      append(id + ' 0 obj\n' + value);
+      if (bytes) { append('\nstream\n'); append(bytes); append('\nendstream'); }
+      append('\nendobj\n');
+    }
+    append('%PDF-1.4\n');
+    const pages = [];
+    let y;
+    function startPage() {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 1190, 1684);
+      ctx.fillStyle = '#f36b35';
+      ctx.fillRect(0, 0, 1190, 14);
+      ctx.fillStyle = '#181818';
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillText(title, 80, 115, 1030);
+      ctx.font = '30px sans-serif';
+      y = 190;
+    }
+    function finishPage() {
+      const image = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.9).split(',')[1]), char => char.charCodeAt(0));
+      const page = 3 + pages.length * 3;
+      pages.push(page + ' 0 R');
+      object(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im ${page+1} 0 R >> >> /Contents ${page+2} 0 R >>`);
+      object(page+1, `<< /Type /XObject /Subtype /Image /Width 1190 /Height 1684 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>`, image);
+      const content = new TextEncoder().encode('q 595 0 0 842 0 0 cm /Im Do Q');
+      object(page+2, `<< /Length ${content.length} >>`, content);
+    }
+    if (drawInvoice) {
+      drawInvoice(ctx, finishPage);
+    } else {
+      startPage();
+      function draw(line) {
+        if (y > 1560) { finishPage(); startPage(); }
+        ctx.fillText(line, 80, y);
+        y += 45;
+      }
+      for (const line of lines) {
+        let row = '';
+        for (const word of String(line).split(/\s+/)) {
+          const next = row ? row + ' ' + word : word;
+          if (row && ctx.measureText(next).width > 1030) { draw(row); row = word; }
+          else row = next;
+        }
+        if (y > 1560) { finishPage(); startPage(); }
+        ctx.fillText(row, 80, y, 1030);
+        y += 45;
+      }
+      finishPage();
+    }
+    object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    object(2, `<< /Type /Pages /Kids [${pages.join(' ')}] /Count ${pages.length} >>`);
+    const xref = length;
+    append(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+    for (const offset of offsets.slice(1)) append(String(offset).padStart(10, '0') + ' 00000 n \n');
+    append(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new File(parts, title.replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/-+$/, '') + '.pdf', { type: 'application/pdf' });
+  }
+
+  async function sharePdf(title, lines, share = true, drawInvoice) {
+    try {
+      const file = makeReportPdf(title, lines, drawInvoice);
+      const nativeShare = window.Capacitor?.Plugins?.InvoiceShare;
+      if (share && nativeShare) {
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          });
+          await nativeShare.sharePdf({ name: file.name, data: dataUrl.split(',')[1] });
+          return;
+        } catch (_) {
+          // Keep the browser sharing and download options available.
+        }
+      }
+      if (share && navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], title }); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast(share ? 'PDF downloaded. Attach it in WhatsApp.' : 'PDF downloaded.');
+    } catch (_) { toast('Could not create the PDF.'); }
+  }
+
+  async function invoicePdf(settings, sale, items, share = true) {
+    const businessName = settings.business_name || 'MycoFlow';
+    let logo;
+    if (settings.invoice_show_logo !== false && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(settings.business_logo || '')) {
+      try {
+        const image = new Image();
+        image.src = settings.business_logo;
+        await image.decode();
+        logo = image;
+      } catch (_) { /* A damaged logo should not prevent invoice sharing. */ }
+    }
+    const money = value => formatINR(value || 0, true);
+    return sharePdf(`Invoice ${sale.invoiceNumber}`, [], share, (ctx, finishPage) => {
+      const left = 72, right = 1118;
+      let page = 0;
+      let y;
+      const text = (value, x, baseline, size, color = '#181818', maxWidth = 1046, bold = false, align = 'left') => {
+        ctx.font = `${bold ? '700' : '400'} ${size}px sans-serif`;
+        ctx.fillStyle = color;
+        ctx.textAlign = align;
+        ctx.fillText(String(value ?? ''), x, baseline, maxWidth);
+      };
+      const box = (x, top, width, height, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, top, width, height);
+      };
+      function header() {
+        page++;
+        box(0, 0, 1190, 1684, '#ffffff');
+        box(0, 0, 1190, 14, '#f36b35');
+        box(left, 62, right - left, 220, '#fff3eb');
+        if (logo) {
+          const scale = 88 / Math.max(logo.width, logo.height);
+          ctx.drawImage(logo, 94, 90, logo.width * scale, logo.height * scale);
+        }
+        const brandX = logo ? 204 : 94;
+        text(businessName, brandX, 125, 42, '#181818', 735 - brandX, true);
+        if (settings.invoice_show_business_info !== false) {
+          [
+            settings.business_address,
+            [settings.business_phone, settings.business_email].filter(Boolean).join(' · '),
+            settings.business_gst && `GSTIN ${settings.business_gst}`,
+          ].filter(Boolean).forEach((line, index) => text(line, brandX, 168 + index * 32, 22, '#5b514a', 735 - brandX));
+        }
+        text('INVOICE', 1092, 120, 23, '#a9441d', 300, true, 'right');
+        text(sale.invoiceNumber, 1092, 162, 34, '#181818', 315, true, 'right');
+        text(formatDate(sale.date), 1092, 198, 23, '#5b514a', 300, false, 'right');
+        text('BILL TO', left, 337, 20, '#a9441d', 500, true);
+        text(sale.customerName, left, 380, 32, '#181818', 730, true);
+        text(sale.cancelled ? 'Cancelled' : sale.status, right, 380, 24, '#5b514a', 245, true, 'right');
+        y = 427;
+      }
+      function tableHeader() {
+        box(left, y, right - left, 62, '#25211f');
+        text('Item', left + 20, y + 39, 23, '#ffffff', 350, true);
+        text('Qty', 720, y + 39, 23, '#ffffff', 140, true, 'right');
+        text('Unit price', 905, y + 39, 23, '#ffffff', 150, true, 'right');
+        text('Amount', right - 20, y + 39, 23, '#ffffff', 165, true, 'right');
+        y += 62;
+      }
+      function endPage() {
+        box(left, 1590, right - left, 2, '#eadfd9');
+        text(businessName, left, 1630, 21, '#5b514a', 780);
+        text(page, right, 1630, 21, '#5b514a', 110, false, 'right');
+        finishPage();
+      }
+      header();
+      tableHeader();
+      items.forEach((item, index) => {
+        if (y + 74 > 1550) { endPage(); header(); tableHeader(); }
+        box(left, y, right - left, 74, index % 2 ? '#fff7f1' : '#ffffff');
+        text(item.productName, left + 20, y + 46, 29, '#181818', 448, true);
+        text(formatQty(item.qty, item.unit), 720, y + 46, 24, '#5b514a', 168, false, 'right');
+        text(money(item.unitPricePaise), 905, y + 46, 25, '#181818', 165, false, 'right');
+        text(money(item.totalPaise), right - 20, y + 46, 26, '#181818', 171, true, 'right');
+        y += 74;
+      });
+      const totals = [
+        ['Subtotal', money(sale.subtotalPaise ?? sale.totalPaise)],
+        ...(sale.discountPaise ? [['Discount', money(sale.discountPaise)]] : []),
+        ...(sale.gstPaise ? [['GST', money(sale.gstPaise)]] : []),
+        ['Total', money(sale.totalPaise)], ['Paid', money(sale.paidPaise)],
+        ['Balance due', money(sale.balancePaise)],
+      ];
+      const notes = [settings.invoice_payment_instructions, settings.invoice_footer].filter(Boolean);
+      if (y + 42 + totals.length * 56 + notes.length * 42 > 1550) { endPage(); header(); }
+      y += 32;
+      totals.forEach(([label, value]) => {
+        const highlight = label === 'Balance due';
+        if (highlight) box(584, y, right - 584, 56, '#fce8dd');
+        text(label, 608, y + 36, 25, '#181818', 245, highlight || label === 'Total');
+        text(value, right - 20, y + 36, 27, '#181818', 223, true, 'right');
+        y += 56;
+      });
+      notes.forEach(note => { y += 42; text(note, left, y, 22, '#5b514a'); });
+      endPage();
+    });
+  }
+
+  function shareOutstandingPdf(accounts, kind, businessName = 'MycoFlow') {
+    const due = accounts.filter(account => Number(account.outstandingPaise) > 0);
+    return sharePdf(`Outstanding ${kind} balances`, [
+      businessName, formatDate(todayIso()), '',
+      ...due.map(account => `${account.name} — ${formatINR(account.outstandingPaise, true)}`),
+      ...(due.length ? [] : ['No outstanding balances']),
+      '', `Total outstanding: ${formatINR(due.reduce((total, account) => total + Number(account.outstandingPaise), 0), true)}`,
+    ]);
+  }
+
   return {
     todayIso,
     addDaysIso,
@@ -625,7 +843,7 @@ window.NKUtils = (() => {
     closeAllSelectMenus,
     t,
     uid,
-    downloadFile,
+    downloadFile, sharePdf, shareOutstandingPdf, invoicePdf,
     generateSalt,
     hashPin,
     BiometricAdapter,

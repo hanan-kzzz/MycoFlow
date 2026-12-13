@@ -10,14 +10,6 @@ window.NKOnboarding = (() => {
     'Other',
   ];
 
-  const CURRENCIES = [
-    { code: 'INR', symbol: '₹', label: 'INR (₹)' },
-    { code: 'USD', symbol: '$', label: 'USD ($)' },
-    { code: 'EUR', symbol: '€', label: 'EUR (€)' },
-    { code: 'GBP', symbol: '£', label: 'GBP (£)' },
-    { code: 'AED', symbol: 'د.إ', label: 'AED (د.إ)' },
-  ];
-
   function getInitials(name) {
     const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return 'MF';
@@ -50,6 +42,12 @@ window.NKOnboarding = (() => {
     });
   }
 
+  // Inline artwork keeps the first launch independent of network access.
+  function artwork(step) {
+    const image = ['', 'owner-farmer-global', 'business-harvest', 'backup-lock'][step];
+    return `<img class="ob-art${step === 1 ? ' ob-farmer' : ''}" src="assets/branding/${image}.png" alt="">`;
+  }
+
   async function render(container) {
     const s = await NKDB.getAllSettings();
     let ownerPhoto = s.profile_photo || '';
@@ -59,25 +57,24 @@ window.NKOnboarding = (() => {
     let isSubmitting = false;
 
     container.innerHTML = `
-      <div class="ob-page">
-        <!-- App Identity Header -->
-        <header class="ob-brand-header">
-          <img src="assets/branding/app-logo.png" alt="MycoFlow" class="ob-logo" />
-          <div class="ob-app-name">MycoFlow</div>
-          <div class="ob-tagline">Made for your growing business.</div>
+      <form id="obMainForm" novalidate>
+        ${NKApp.entryHero()}
+        <header class="ob-hero">
+          <div class="ob-nav">
+            <button type="button" id="obBack" aria-label="Back"><i data-lucide="arrow-left"></i></button>
+            <span id="obStep"></span><div class="ob-track"><div></div></div>
+          </div>
+          <div class="ob-scene"><h1 id="obHeading"></h1><div id="obArt"></div></div>
         </header>
-
-        <div class="ob-hero-copy">
-          <h1 class="ob-title">Let's get started.</h1>
-          <p class="ob-subtitle">Set up your business in a few simple steps.</p>
-        </div>
-
-        <form id="obMainForm" class="ob-form" novalidate>
+        <div class="ob-surface">
+          <div class="ob-inner">
           <div id="obErrorBanner" class="ob-error-msg hidden" role="alert"></div>
+          <section class="ob-welcome">
+            <h1>Let's grow your business.</h1>
+            <p>Manage cultivation, inventory, sales and finances — all in one place.</p>
+          </section>
 
-          <!-- Owner Information -->
           <section class="ob-section" aria-label="Owner Information">
-            <h2 class="ob-section-label">Owner Information</h2>
 
             <div class="ob-photo-row">
               <div class="ob-avatar-preview" id="obAvatarPreview">
@@ -115,7 +112,6 @@ window.NKOnboarding = (() => {
 
           <!-- Business Information -->
           <section class="ob-section" aria-label="Business Information">
-            <h2 class="ob-section-label">Business Information</h2>
 
             <div class="ob-logo-row">
               <div class="ob-biz-logo-box" id="obBizLogoPreview">
@@ -134,7 +130,7 @@ window.NKOnboarding = (() => {
 
             <div class="field">
               <label for="obBizName">Business Name *</label>
-              <input id="obBizName" placeholder="Enter your mushroom business name" value="${escapeHtml(s.business_name || '')}" required />
+              <input id="obBizName" placeholder="Enter your business name" value="${escapeHtml(s.business_name || '')}" required />
             </div>
 
             <div class="field">
@@ -144,63 +140,27 @@ window.NKOnboarding = (() => {
               </select>
             </div>
 
-            <div class="grid-2">
-              <div class="field">
-                <label for="obBizPhone">Business Phone</label>
-                <input id="obBizPhone" type="tel" placeholder="+91 98765 43210" value="${escapeHtml(s.business_phone || '')}" />
-              </div>
-              <div class="field">
-                <label for="obGst">GST Number (Optional)</label>
-                <input id="obGst" placeholder="e.g. 32ABCDE1234F1Z5" value="${escapeHtml(s.business_gst || '')}" />
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="obBizAddress">Business Address</label>
-              <textarea id="obBizAddress" rows="2" placeholder="Street, City, State, PIN">${escapeHtml(s.business_address || '')}</textarea>
-            </div>
-
-            <div class="grid-2">
-              <div class="field" style="margin-bottom:0;">
-                <label for="obCurrency">Currency</label>
-                <select id="obCurrency">
-                  ${CURRENCIES.map((c) => `<option value="${c.code}|${c.symbol}" ${(s.currency_code || 'INR') === c.code ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
-                </select>
-              </div>
-              <div class="field" style="margin-bottom:0;">
-                <label for="obLang">Preferred Language</label>
-                <select id="obLang">
-                  <option value="en" ${(s.language || 'en') === 'en' ? 'selected' : ''}>English</option>
-                  <option value="ml" ${s.language === 'ml' ? 'selected' : ''}>മലയാളം</option>
-                </select>
-              </div>
-            </div>
           </section>
 
           <!-- Google Drive Connection -->
           <section class="ob-drive-card" aria-label="Google Drive Backup">
-            <div class="ob-drive-top">
-              <div>
-                <h2 class="ob-drive-title">Keep your data safe.</h2>
-                <p class="ob-drive-desc">Back up your business records privately to Google Drive.</p>
-              </div>
-              <div class="ob-drive-icon" aria-hidden="true">
-                <i data-lucide="cloud-upload"></i>
-              </div>
-            </div>
-
+            <h2>Cloud backup</h2>
+            <p>Save a private copy of your business records to Google Drive.</p>
             <div id="obDriveArea"></div>
+            ${s.pin_hash ? '' : `<details id="obSecurity"><summary><i data-lucide="lock"></i><span>Set an app PIN<small>Lock MycoFlow with 4–6 digits</small></span><i data-lucide="chevron-down"></i></summary>
+              <div class="grid-2">
+                <div class="field"><label for="obPin">PIN · 4–6 digits</label><input type="password" id="obPin" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+                <div class="field"><label for="obRepeat">Confirm PIN</label><input type="password" id="obRepeat" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+              </div></details>`}
           </section>
-
-          <button type="submit" class="btn btn-primary ob-submit-btn" id="obSubmitBtn">Get Started</button>
-
-          <div class="ob-restore-wrap">
-            <a href="restore-backup.html?from=onboarding" class="ob-restore-link">
-              Already have a backup? <strong>Restore</strong>
-            </a>
+          <div class="ob-actions">
+            <button type="submit" id="obSubmitBtn">Get Started</button>
+            <button type="button" id="obSkip">Skip for now</button>
+            <a href="restore-backup.html?from=onboarding" id="obRestore"><i data-lucide="rotate-ccw"></i> Restore Existing Backup</a>
           </div>
-        </form>
-      </div>
+          </div>
+        </div>
+      </form>
     `;
 
     const ownerInput = container.querySelector('#obOwnerName');
@@ -238,7 +198,6 @@ window.NKOnboarding = (() => {
         avatarPreview.classList.add('pop');
         setTimeout(() => avatarPreview.classList.remove('pop'), 220);
         updateAvatarView();
-        toast('Profile photograph selected');
       } catch (err) {
         toast(err.message || 'Could not process image');
       }
@@ -275,7 +234,6 @@ window.NKOnboarding = (() => {
       try {
         bizLogo = await cropSquareImage(file, 256);
         updateLogoView();
-        toast('Business logo selected');
       } catch (err) {
         toast(err.message || 'Could not process logo');
       }
@@ -288,6 +246,7 @@ window.NKOnboarding = (() => {
     // Google Drive Area
     const driveArea = container.querySelector('#obDriveArea');
     const renderDriveArea = () => {
+      container.querySelector('#obSkip').hidden = driveStatus.connected || !!container.querySelector('#obSecurity[open]');
       if (driveStatus.connected) {
         driveArea.innerHTML = `
           <div class="ob-drive-connected">
@@ -329,7 +288,7 @@ window.NKOnboarding = (() => {
             </svg>
             <span>Connect Google Drive</span>
           </button>
-          <p class="ob-drive-note">Optional · Works completely offline without connecting.</p>
+          <p class="ob-drive-note">Optional · You can connect later in Settings.</p>
         `;
         driveArea.querySelector('#obConnectDriveBtn').onclick = async () => {
           const btn = driveArea.querySelector('#obConnectDriveBtn');
@@ -354,7 +313,52 @@ window.NKOnboarding = (() => {
     const errBanner = container.querySelector('#obErrorBanner');
     const submitBtn = container.querySelector('#obSubmitBtn');
 
-    container.querySelector('#obMainForm').onsubmit = async (e) => {
+    const form = container.querySelector('#obMainForm');
+    const panels = [...form.querySelectorAll('section')];
+    const titles = ['', "Let's get to know you.", 'Your business. Your way.', 'Backup & security'];
+    let step = 0;
+    function show(next) {
+      document.activeElement?.blur();
+      form.style.setProperty('--slide', next < step ? '-18px' : '18px');
+      step = next;
+      form.dataset.step = step;
+      form.querySelector('#obHeading').textContent = titles[step];
+      form.querySelector('#obArt').innerHTML = step ? artwork(step) : '';
+      form.querySelector('#obStep').textContent = `Step ${step} of 3`;
+      form.querySelector('.ob-track div').style.width = (100 * step / 3) + '%';
+      panels.forEach((panel, i) => { panel.hidden = i !== step; });
+      form.querySelector('#obRestore').hidden = step === 1 || step === 2;
+      form.querySelector('#obSkip').hidden = step !== 3 || driveStatus.connected || !!form.querySelector('#obSecurity[open]');
+      submitBtn.textContent = ['Get Started','Continue','Continue','Complete Setup'][step];
+      errBanner.classList.add('hidden');
+      window.scrollTo(0, 0);
+    }
+    show(0);
+    let finished = false;
+    const openDashboard = () => window.location.replace('index.html');
+    window.addEventListener('pageshow', e => {
+      if (e.persisted && finished && navigator.onLine) openDashboard();
+    });
+    window.addEventListener('popstate', e => {
+      if (finished) return;
+      const requested = e.state?.obStep || 0;
+      if (requested > 1 && !ownerInput.value.trim()) return show(1);
+      if (requested > 2 && !form.querySelector('#obBizName').value.trim()) return show(2);
+      show(requested);
+    });
+    form.querySelector('#obBack').onclick = () => history.back();
+    const security = form.querySelector('#obSecurity');
+    if (security) security.ontoggle = () => {
+      form.querySelector('#obSkip').hidden = step !== 3 || driveStatus.connected || security.open;
+    };
+    form.querySelector('#obSkip').onclick = () => {
+      if (form.querySelector('#obPin')) {
+        form.querySelector('#obPin').value = '';
+        form.querySelector('#obRepeat').value = '';
+      }
+      form.requestSubmit();
+    };
+    form.onsubmit = async (e) => {
       e.preventDefault();
       if (isSubmitting) return;
 
@@ -362,62 +366,82 @@ window.NKOnboarding = (() => {
       const bizName = container.querySelector('#obBizName').value.trim();
       const ownerPhone = container.querySelector('#obOwnerPhone').value.trim();
       const ownerEmail = container.querySelector('#obOwnerEmail').value.trim();
-      const bizPhone = container.querySelector('#obBizPhone').value.trim();
       const bizType = container.querySelector('#obBizType').value;
-      const bizAddress = container.querySelector('#obBizAddress').value.trim();
-      const gst = container.querySelector('#obGst').value.trim().toUpperCase();
-      const [curCode, curSym] = (container.querySelector('#obCurrency').value || 'INR|₹').split('|');
-      const lang = container.querySelector('#obLang').value || 'en';
 
       errBanner.classList.add('hidden');
-      if (!ownerName) {
-        errBanner.textContent = 'Please enter the owner full name.';
+      if (step >= 1 && (!ownerName || (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)))) {
+        if (step !== 1) show(1);
+        const wrongEmail = !!ownerName;
+        errBanner.textContent = wrongEmail ? 'Please enter a valid email address.' : 'Please enter the owner full name.';
         errBanner.classList.remove('hidden');
-        ownerInput.focus();
+        (wrongEmail ? form.querySelector('#obOwnerEmail') : ownerInput).focus();
         return;
       }
-      if (!bizName) {
+      if (step >= 2 && !bizName) {
+        if (step !== 2) show(2);
         errBanner.textContent = 'Please enter your business name.';
         errBanner.classList.remove('hidden');
         container.querySelector('#obBizName').focus();
         return;
       }
-      if (ownerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)) {
-        errBanner.textContent = 'Please enter a valid email address.';
-        errBanner.classList.remove('hidden');
-        container.querySelector('#obOwnerEmail').focus();
+
+      if (step < 3) {
+        history.pushState({ obStep: step + 1 }, '');
+        show(step + 1);
         return;
       }
-
+      const pin = security?.open ? form.querySelector('#obPin').value : '';
+      const repeat = security?.open ? form.querySelector('#obRepeat').value : '';
+      if ((pin || repeat) && (!/^\d{4,6}$/.test(pin) || pin !== repeat)) {
+        form.querySelector('#obSecurity').open = true;
+        errBanner.textContent = 'Enter the same 4–6 digit PIN twice.';
+        errBanner.classList.remove('hidden');
+        form.querySelector('#obPin').focus();
+        return;
+      }
       isSubmitting = true;
       submitBtn.disabled = true;
       submitBtn.textContent = 'Setting up MycoFlow...';
 
       try {
-        await NKDB.setSetting('owner_name', ownerName);
-        await NKDB.setSetting('profile_photo', ownerPhoto);
-        await NKDB.setSetting('owner_phone', ownerPhone);
-        await NKDB.setSetting('business_email', ownerEmail);
-        await NKDB.setSetting('business_name', bizName);
-        await NKDB.setSetting('business_logo', bizLogo);
-        await NKDB.setSetting('business_type', bizType);
-        await NKDB.setSetting('business_phone', bizPhone || ownerPhone);
-        await NKDB.setSetting('business_address', bizAddress);
-        await NKDB.setSetting('business_gst', gst);
-        await NKDB.setSetting('currency_code', curCode || 'INR');
-        await NKDB.setSetting('currency_symbol', curSym || '₹');
-        await NKDB.setSetting('language', lang);
-        await NKDB.setSetting('cloud_backup_frequency', backupFreq);
-        await NKDB.setSetting('onboarding_completed', true);
+        const settings = {
+          owner_name: ownerName, profile_photo: ownerPhoto, owner_phone: ownerPhone,
+          business_email: ownerEmail, business_name: bizName, business_logo: bizLogo,
+          business_type: bizType, cloud_backup_frequency: backupFreq,
+        };
+        if (pin) {
+          settings.pin_salt = NKUtils.generateSalt();
+          settings.pin_hash = await NKUtils.hashPin(pin, settings.pin_salt);
+        }
+        const db = await NKDB.open();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction('settings', 'readwrite');
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(tx.error || new Error('Setup could not be saved.'));
+          const store = tx.objectStore('settings');
+          for (const [key, value] of Object.entries(settings)) store.put({ key, value });
+          store.put({ key: 'onboarding_completed', value: true });
+        });
 
         if (driveStatus.connected && window.NKCloudBackup && navigator.onLine) {
           NKCloudBackup.backupNow({ interactive: false }).catch(() => {});
         }
-        window.location.replace('index.html');
+        finished = true;
+        if (!navigator.onLine && !window.Capacitor?.isNativePlatform?.() && location.protocol !== 'file:') {
+          form.querySelector('.ob-nav').remove();
+          form.querySelector('#obHeading').textContent = 'Setup complete.';
+          form.querySelector('.ob-inner').innerHTML = `
+            <section role="status"><h2>Saved on this device</h2>
+            <p>Your dashboard will open when you’re back online.</p></section>`;
+          window.addEventListener('online', openDashboard, { once: true });
+          window.scrollTo(0, 0);
+          return;
+        }
+        openDashboard();
       } catch (err) {
         isSubmitting = false;
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Get Started';
+        submitBtn.textContent = 'Complete Setup';
         errBanner.textContent = `Could not save setup: ${err && err.message ? err.message : 'Please try again.'}`;
         errBanner.classList.remove('hidden');
       }

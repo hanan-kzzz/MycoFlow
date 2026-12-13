@@ -184,14 +184,14 @@ window.NKPayments = (() => {
       <form id="payForm">
         <div class="field">
           <label>Customer</label>
-          <select id="payCustId" ${customerId ? 'disabled' : ''}>
-            ${(customerId ? [target] : pending).map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (Due: ${formatINR(c.outstandingPaise)})</option>`).join('')}
+          <select id="payCustId" data-search-placeholder="Search customers..." ${customerId ? 'disabled' : ''}>
+            ${(customerId ? [target] : pending).map((c) => `<option value="${c.id}" data-search-text="${escapeHtml(c.phone || '')}">${escapeHtml(c.name)} (Due: ${formatINR(c.outstandingPaise)})</option>`).join('')}
           </select>
         </div>
 
         <div class="field">
           <label>Apply Payment To</label>
-          <select id="paySaleId">
+          <select id="paySaleId" data-search-placeholder="Search invoices...">
             <option value="">All Pending Invoices – Oldest First (${formatINR(target.outstandingPaise)})</option>
             ${openInvoices.length > 1 ? `<option value="__manual__">Manual Multi-Invoice Allocation</option>` : ''}
             ${openInvoices.map((s) => `<option value="${s.id}" ${s.id === saleId ? 'selected' : ''}>${escapeHtml(s.invoiceNumber)} · ${formatDate(s.date)} · Due ${formatINR(s.balancePaise)}</option>`).join('')}

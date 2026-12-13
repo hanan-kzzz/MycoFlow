@@ -221,10 +221,14 @@ window.NKCustomerDetails = (() => {
             </div>
           </div>
 
-          ${totalOutstanding > 0 ? `
+          ${totalOutstanding > 0 ? `<div class="cd-balance-actions">
             <button type="button" class="btn btn-primary" id="cdReceiveMainBtn">
-              <i data-lucide="wallet"></i> Receive Payment
+              <i data-lucide="wallet" aria-hidden="true"></i> Receive Payment
             </button>
+            <button type="button" class="btn btn-outline" id="cdBalancePdf" aria-label="Share balance PDF">
+              <i data-lucide="share-2" aria-hidden="true"></i> Share PDF
+            </button>
+          </div>
           ` : `
             <button type="button" class="btn btn-primary" id="cdNewSaleMainBtn">
               <i data-lucide="plus"></i> New Sale
@@ -314,6 +318,8 @@ window.NKCustomerDetails = (() => {
     };
 
     const recMain = container.querySelector('#cdReceiveMainBtn');
+    const balancePdf = container.querySelector('#cdBalancePdf');
+    if (balancePdf) balancePdf.onclick = () => NKUtils.shareOutstandingPdf([{...c, outstandingPaise: totalOutstanding}], 'customer');
     if (recMain) {
       recMain.onclick = () => NKPayments.openReceivePaymentSheet({
         customerId: custId,
@@ -440,14 +446,15 @@ window.NKCustomerDetails = (() => {
       return;
     }
 
-    const [allItems, allPayments, cust, bizName, bizPhone, bizAddr] = await Promise.all([
+    const [allItems, allPayments, cust, invoiceSettings] = await Promise.all([
       NKDB.getAll('sale_items'),
       NKDB.getAll('payments'),
       NKDB.getById('customers', sale.customerId),
-      NKDB.getSetting('business_name', 'Nutrikapz'),
-      NKDB.getSetting('business_phone', ''),
-      NKDB.getSetting('business_address', ''),
+      NKDB.getAllSettings(),
     ]);
+    const bizName = invoiceSettings.business_name || 'MycoFlow';
+    const bizPhone = invoiceSettings.business_phone || '';
+    const bizAddr = invoiceSettings.business_address || '';
 
     const items = allItems.filter((it) => it.saleId === sale.id);
     const invPayments = allPayments
@@ -555,7 +562,7 @@ window.NKCustomerDetails = (() => {
         <div class="inv-action-grid no-print">
           ${!sale.cancelled ? `<button type="button" class="btn btn-outline btn-sm" id="invEditBtn"><i data-lucide="pencil"></i> Edit Invoice</button>` : ''}
           <button type="button" class="btn btn-outline btn-sm" id="invDownloadBtn"><i data-lucide="download"></i> Download</button>
-          <button type="button" class="btn btn-outline btn-sm" id="invShareBtn"><i data-lucide="share-2"></i> Share Invoice</button>
+          <button type="button" class="btn btn-outline btn-sm" id="invShareBtn"><i data-lucide="share-2"></i> Share PDF</button>
           <button type="button" class="btn btn-outline btn-sm" id="invPrintBtn"><i data-lucide="printer"></i> Print / PDF</button>
         </div>
 
@@ -608,38 +615,8 @@ window.NKCustomerDetails = (() => {
       });
     }
 
-    container.querySelector('#invDownloadBtn').onclick = () => {
-      const lines = [
-        `${bizName} - INVOICE ${sale.invoiceNumber}`,
-        `Date: ${formatDate(sale.date)}`,
-        `Customer: ${sale.customerName}`,
-        '',
-        'Items:',
-        ...items.map((it) => `- ${it.productName}: ${formatQty(it.qty, it.unit)} x ${formatINR(it.unitPricePaise, true)} = ${formatINR(it.totalPaise, true)}`),
-        '',
-        `Subtotal: ${formatINR(sale.subtotalPaise, true)}`,
-        sale.discountPaise > 0 ? `Discount: -${formatINR(sale.discountPaise, true)}` : null,
-        sale.gstPaise > 0 ? `GST: ${formatINR(sale.gstPaise, true)}` : null,
-        `Total: ${formatINR(sale.totalPaise, true)}`,
-        `Paid: ${formatINR(sale.paidPaise, true)}`,
-        `Balance Due: ${formatINR(sale.balancePaise, true)}`,
-        `Status: ${sale.status}`,
-      ].filter(Boolean);
-      downloadFile(lines.join('\n'), `invoice_${sale.invoiceNumber}.txt`, 'text/plain');
-      toast('Invoice downloaded!');
-    };
-
-    container.querySelector('#invShareBtn').onclick = async () => {
-      const summary = `${bizName} Invoice ${sale.invoiceNumber}\nCustomer: ${sale.customerName}\nDate: ${formatDate(sale.date)}\nTotal: ${formatINR(sale.totalPaise, true)}\nPaid: ${formatINR(sale.paidPaise, true)}\nBalance: ${formatINR(sale.balancePaise, true)} (${sale.status})`;
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: `Invoice ${sale.invoiceNumber}`, text: summary });
-          return;
-        } catch (_) {}
-      }
-      const phoneClean = (cust?.phone || '').replace(/\D/g, '');
-      window.open(`https://wa.me/${phoneClean}?text=${encodeURIComponent(summary)}`, '_blank');
-    };
+    container.querySelector('#invDownloadBtn').onclick = () => NKUtils.invoicePdf(invoiceSettings, sale, items, false);
+    container.querySelector('#invShareBtn').onclick = () => NKUtils.invoicePdf(invoiceSettings, sale, items);
 
     NKUtils.refreshIcons();
   }

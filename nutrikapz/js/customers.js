@@ -22,10 +22,10 @@ window.NKCustomers = (() => {
     return 'Unpaid';
   }
 
-  function openCustomerForm(existing = null, onSaved = null) {
-    openSheet(existing ? 'Edit Customer' : 'Add Customer', `
+  function openCustomerForm(existing = null, onSaved = null, quick = null) {
+    const html = `
       <form id="custForm">
-        <div class="field"><label>Customer Name *</label><input id="cName" value="${escapeHtml(existing?.name || '')}" required /></div>
+        <div class="field"><label>Customer Name *</label><input id="cName" value="${escapeHtml(existing?.name || quick?.name || '')}" required /></div>
         <div class="grid-2">
           <div class="field"><label>Phone Number</label><input id="cPhone" type="tel" value="${escapeHtml(existing?.phone || '')}" placeholder="+91 ..." /></div>
           <div class="field"><label>Customer Type</label>
@@ -39,13 +39,23 @@ window.NKCustomers = (() => {
           <div class="field"><label>Payment Due Date</label><input id="cDue" type="date" value="${existing?.dueDate || ''}" /></div>
           <div class="field"><label>Notes</label><input id="cNotes" value="${escapeHtml(existing?.notes || '')}" /></div>
         </div>
-        <button type="submit" class="btn btn-primary">Save Customer</button>
+        ${quick ? '<p role="alert"></p><button type="button" class="btn btn-outline" id="cancelCustomer">Cancel</button>' : ''}
+        <button type="submit" class="btn btn-primary">${quick ? 'Save & Select Customer' : 'Save Customer'}</button>
       </form>
-    `, (body) => {
+    `;
+    let dialog;
+    function bind(body) {
+      const submit = body.querySelector('#custForm button[type=submit]');
+      const error = msg => {
+        submit.disabled = false;
+        if (quick) body.querySelector('[role=alert]').textContent = msg;
+        else toast(msg);
+      };
       body.querySelector('#custForm').onsubmit = async (e) => {
         e.preventDefault();
         const name = body.querySelector('#cName').value.trim();
-        if (!name) return toast('Name is required.');
+        if (submit.disabled) return;
+        if (!name) return error('Name is required.');
         let savedRecord;
         if (existing) {
           existing.name = name;
@@ -72,14 +82,42 @@ window.NKCustomers = (() => {
             archived: false,
             createdAt: new Date().toISOString(),
           };
-          await NKDB.put('customers', savedRecord);
+          submit.disabled = true;
+          try {
+            if (quick) {
+              const norm = s => s.trim().replace(/\s+/g, ' ').toLowerCase();
+              const digits = s => String(s || '').replace(/\D/g, '');
+              const phone = digits(savedRecord.phone);
+              const duplicate = (await NKDB.getAll('customers')).find(c =>
+                !c.archived && norm(c.name) === norm(name) &&
+                (!phone || !digits(c.phone) || digits(c.phone) === phone));
+              if (duplicate) return error('Customer already exists. Cancel and select them in search.');
+            }
+            await NKDB.put('customers', savedRecord);
+          } catch (err) {
+            return error(err.message || 'Could not save customer.');
+          }
         }
-        closeSheet();
+        if (dialog) dialog.close();
+        else closeSheet();
         toast('Customer saved!');
         if (onSaved) await onSaved(savedRecord);
         else if (window.NKApp && window.NKApp.refresh) await window.NKApp.refresh();
       };
+    }
+    if (!quick) return openSheet(existing ? 'Edit Customer' : 'Add Customer', html, bind);
+    dialog = document.createElement('dialog');
+    dialog.className = 'quick-customer';
+    dialog.setAttribute('aria-labelledby', 'quickCustomerTitle');
+    dialog.innerHTML = '<h3 id="quickCustomerTitle">Add Customer</h3>' + html;
+    document.body.append(dialog);
+    bind(dialog);
+    dialog.querySelectorAll('.field').forEach(field => {
+      field.querySelector('label').htmlFor = field.querySelector('input,select').id;
     });
+    dialog.querySelector('#cancelCustomer').onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
   }
 
   function openFilterSheet(container) {
@@ -210,19 +248,19 @@ window.NKCustomers = (() => {
 
       const pendingList = filtered.filter((c) => (c.outstandingPaise || 0) > 0);
       const settledList = filtered.filter((c) => (c.outstandingPaise || 0) === 0);
-      const padCount = (n) => `${String(n).padStart(2, '0')} customer${n === 1 ? '' : 's'}`;
+      const customerCount = (count) => `${count} customer${count === 1 ? '' : 's'}`;
 
       const renderRow = (c, isPending) => {
         const meta = statusMeta(c.accountStatus);
         return `
           <div class="ledger-row" data-cust-id="${c.id}">
-            <div class="initials-circle" style="${isPending ? '' : 'background:var(--surface-alt);color:var(--text);'}">${getInitials(c.name)}</div>
+            <div class="initials-circle">${getInitials(c.name)}</div>
             <div class="row-main">
               <div class="row-title">${escapeHtml(c.name)}${c.archived ? ' <span class="text-muted" style="font-size:11px;">(Archived)</span>' : ''}</div>
               <div class="row-sub">${escapeHtml(c.type)}${c.phone ? ` · ${escapeHtml(c.phone)}` : ''}</div>
             </div>
             <div class="row-right" style="display:flex;align-items:center;gap:8px;">
-              <div style="text-align:right;">
+              ${c.isWalkIn && c.accountStatus === 'No Transactions' ? '' : `<div style="text-align:right;">
                 <div class="row-amount ${isPending ? 'text-error' : (c.accountStatus === 'Paid' ? 'text-success' : 'text-muted')} tabular">${formatINR(c.outstandingPaise || 0)}</div>
                 <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;">
                   <span class="status-text ${meta.cls}" style="display:inline-flex;align-items:center;gap:3px;">
@@ -230,7 +268,7 @@ window.NKCustomers = (() => {
                   </span>
                   ${isPending ? `<button type="button" class="status-text text-orange" data-rec-pay="${c.id}" style="border:none;background:transparent;padding:2px 0;cursor:pointer;font-weight:600;">· Pay</button>` : ''}
                 </div>
-              </div>
+              </div>`}
               <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--text-muted);"></i>
             </div>
           </div>
@@ -241,7 +279,7 @@ window.NKCustomers = (() => {
         ${pendingList.length ? `
           <div class="section-head">
             <h2 class="section-title">Pending payments</h2>
-            <span class="text-muted" style="font-size:12px;font-weight:500;">${padCount(pendingList.length)}</span>
+            <span class="text-muted" style="font-size:12px;font-weight:500;">${customerCount(pendingList.length)}</span>
           </div>
           <div class="flat-list">
             ${pendingList.map((c) => renderRow(c, true)).join('')}
@@ -250,8 +288,8 @@ window.NKCustomers = (() => {
 
         ${settledList.length ? `
           <div class="section-head">
-            <h2 class="section-title">Settled accounts</h2>
-            <span class="text-muted" style="font-size:12px;font-weight:500;">${padCount(settledList.length)}</span>
+            <h2 class="section-title">${settledList.every(customer => customer.isWalkIn) ? 'Walk-in account' : 'Accounts with no balance'}</h2>
+            <span class="text-muted" style="font-size:12px;font-weight:500;">${customerCount(settledList.length)}</span>
           </div>
           <div class="flat-list">
             ${settledList.map((c) => renderRow(c, false)).join('')}
@@ -265,13 +303,12 @@ window.NKCustomers = (() => {
     const hasActiveFilter = quickFilter !== 'All' || showArchived || sortBy !== 'balance_desc';
 
     container.innerHTML = `
-      <div class="page-header" style="padding-bottom:12px;">
+      <div class="page-header customers-header">
         <div>
           <h1 class="page-title" style="font-size:28px;">Customers</h1>
-          <div class="text-muted" style="font-size:13px;margin-top:2px;">Manage your customer accounts</div>
         </div>
-        <button class="icon-btn" id="btnAddCust" aria-label="Add Customer" style="background:var(--orange);color:#FFFFFF;border-color:transparent;">
-          <i data-lucide="user-plus"></i>
+        <button class="btn btn-primary customers-add" type="button" id="btnAddCust">
+          <i data-lucide="user-plus" aria-hidden="true"></i> Add Customer
         </button>
       </div>
 
@@ -282,26 +319,26 @@ window.NKCustomers = (() => {
             <span style="font-size:13.5px;font-weight:500;color:var(--text-muted);">Outstanding payments</span>
             <i data-lucide="wallet" style="width:19px;height:19px;color:var(--orange);"></i>
           </div>
-          <div class="figure-lg" style="font-size:34px;margin-bottom:14px;">${formatINR(totalDueAll, true)}</div>
+          <div class="figure-lg" style="font-size:30px;margin-bottom:6px;">${formatINR(totalDueAll, true)}</div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <div>
-              <div style="font-size:14px;font-weight:600;">${pendingAllCount} customer${pendingAllCount === 1 ? '' : 's'}</div>
-              <div class="text-muted" style="font-size:12px;">Payments pending</div>
+              <div style="font-size:13px;font-weight:600;">${pendingAllCount ? `${pendingAllCount} customer${pendingAllCount === 1 ? '' : 's'} with payments due` : 'No payments due'}</div>
             </div>
             ${pendingAllCount > 0 ? `
               <button class="btn btn-primary btn-sm" id="btnCollectAll" style="width:auto;padding:8px 16px;">
                 <span>Collect</span>
                 <i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i>
               </button>
-            ` : '<span class="badge badge-success">All Settled</span>'}
+            ` : ''}
           </div>
         </section>
 
+        <button type="button" class="btn btn-outline" id="customerDuesPdf" style="margin-bottom:14px;"><i data-lucide="file-text"></i> Customer balances PDF</button>
         <!-- Search + Filter Button -->
         <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;">
           <div class="search-box" style="flex:1;margin:0;">
             <i data-lucide="search"></i>
-            <input id="custSearch" placeholder="Search name or phone..." value="${escapeHtml(searchQuery)}" />
+            <input id="custSearch" aria-label="Search customers by name or phone" placeholder="Search name or phone..." value="${escapeHtml(searchQuery)}" />
           </div>
           <button class="icon-btn" id="btnCustFilter" aria-label="Filter Customers" style="${hasActiveFilter ? 'border-color:var(--orange);color:var(--orange);' : ''}">
             <i data-lucide="sliders-horizontal"></i>
@@ -309,8 +346,8 @@ window.NKCustomers = (() => {
         </div>
 
         <!-- Dynamic Status & Type Filter Chips -->
-        <div class="chip-scroll" id="custQuickChips" style="margin-bottom:8px;">
-          ${['All', 'Paid', 'Partial', 'Unpaid', 'Wholesale', 'Retail'].map((f) => `
+        <div class="chip-scroll" id="custQuickChips" role="group" aria-label="Payment status">
+          ${['All', 'Paid', 'Partial', 'Unpaid'].map((f) => `
             <button type="button" class="chip ${quickFilter === f ? 'active' : ''}" data-cfilter="${f}">
               ${f} (${counts[f] ?? 0})
             </button>
@@ -322,6 +359,7 @@ window.NKCustomers = (() => {
     `;
 
     container.querySelector('#btnAddCust').onclick = () => openCustomerForm();
+    container.querySelector('#customerDuesPdf').onclick = () => NKUtils.shareOutstandingPdf(allCustomersRaw, 'customer');
     container.querySelector('#btnCustFilter').onclick = () => openFilterSheet(container);
     const collectBtn = container.querySelector('#btnCollectAll');
     if (collectBtn) collectBtn.onclick = () => NKPayments.openReceivePaymentSheet();

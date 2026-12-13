@@ -110,38 +110,42 @@ window.NKInventory = (() => {
     };
   }
 
-  function openProductForm(existing = null) {
+  function openProductForm(existing = null, rawMaterial = false) {
     openSheet(existing ? 'Edit Product' : 'New Product', `
       <form id="prodForm">
-        <div class="field"><label>Product Name *</label><input id="pName" value="${escapeHtml(existing?.name || '')}" required /></div>
+        <div class="field"><label for="pName">Product name *</label><input id="pName" placeholder="e.g. Fresh Oyster Mushroom" value="${escapeHtml(existing?.name || '')}" required /></div>
         <div class="grid-2">
-          <div class="field"><label>Category</label><input id="pCat" value="${escapeHtml(existing?.category || 'Fresh Mushrooms')}" /></div>
-          <div class="field"><label>Unit</label>
+          <div class="field"><label for="pCat">Category</label><input id="pCat" value="${escapeHtml(existing?.category || 'Fresh Mushrooms')}" /></div>
+          <div class="field"><label for="pUnit">Unit</label>
             <select id="pUnit">
               ${['kg', 'gram', 'packet', 'bottle', 'piece'].map((u) => `<option ${existing?.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="grid-2">
-          <div class="field"><label>Selling Price (₹)</label><input id="pSell" type="number" step="0.01" value="${existing ? existing.sellingPricePaise / 100 : 80}" required /></div>
-          <div class="field"><label>Cost Price (₹)</label><input id="pCost" type="number" step="0.01" value="${existing ? existing.costPricePaise / 100 : 45}" required /></div>
+          <div class="field"><label for="pSell">Selling Price (₹)</label><input id="pSell" type="number" step="0.01" value="${existing ? existing.sellingPricePaise / 100 : 80}" required /></div>
+          <div class="field"><label for="pCost">Cost Price (₹)</label><input id="pCost" type="number" step="0.01" value="${existing ? existing.costPricePaise / 100 : 45}" required /></div>
         </div>
         <div class="grid-2">
-          ${existing ? '' : `<div class="field"><label>Initial Qty</label><input id="pQty" type="number" step="0.01" value="10" /></div>`}
-          <div class="field"><label>Min Stock Alert</label><input id="pMin" type="number" step="0.01" value="${existing?.minStockLevel ?? 3}" /></div>
+          ${existing ? '' : `<div class="field"><label for="pQty">Opening quantity</label><input id="pQty" type="number" step="0.01" value="10" /></div>`}
+          <div class="field"><label for="pMin">Low stock alert</label><input id="pMin" type="number" step="0.01" value="${existing?.minStockLevel ?? 3}" /></div>
         </div>
+        <details class="product-batch">
+          <summary>Batch and expiry</summary>
         <div class="grid-2">
-          <div class="field"><label>Batch Number</label><input id="pBatch" value="${escapeHtml(existing?.batchNumber || `B-${todayIso()}`)}" /></div>
-          <div class="field"><label>Expiry Date</label><input id="pExp" type="date" value="${existing?.expiryDate || addDaysIso(7)}" /></div>
+          <div class="field"><label for="pBatch">Batch Number</label><input id="pBatch" value="${escapeHtml(existing?.batchNumber || `B-${todayIso()}`)}" /></div>
+          <div class="field"><label for="pExp">Expiry Date</label><input id="pExp" type="date" value="${existing?.expiryDate || addDaysIso(7)}" /></div>
         </div>
-        <div class="field">
-          <label><input type="checkbox" id="pRaw" ${existing?.isRawMaterial ? 'checked' : ''} style="width:auto;margin-right:8px;" />Raw Material (not sold directly)</label>
-        </div>
-        <div class="field">
-          <label>Product Image (optional)</label>
+        </details>
+        <label class="product-toggle" for="pRaw">
+          <span><strong>Raw material</strong><small>Track in stock without selling directly</small></span>
+          <input type="checkbox" id="pRaw" ${(existing?.isRawMaterial ?? rawMaterial) ? 'checked' : ''} />
+        </label>
+        <div class="product-photo">
+          <label for="pImg"><strong>Product photo</strong><small>Optional</small></label>
           <input id="pImg" type="file" accept="image/*" />
         </div>
-        <button type="submit" class="btn btn-primary">Save Product</button>
+        <div class="product-form-actions"><button type="submit" class="btn btn-primary">Save Product</button></div>
       </form>
     `, (body) => {
       let imgData = existing?.imageData || '';
@@ -318,6 +322,10 @@ window.NKInventory = (() => {
 
   async function render(container) {
     const products = await NKDB.getAll('products');
+    const isRawTab = stockTab === 'raw';
+    const hasItems = products.some(product => Boolean(product.isRawMaterial) === isRawTab);
+    const emptyTab = stockTab !== 'movements' && !hasItems;
+    const addLabel = isRawTab ? 'Add Raw Material' : 'Add Product';
     const movements = (await NKDB.getAll('stock_movements')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const valuation = products.filter((p) => p.availableQty > 0).reduce((a, p) => a + Math.round(p.availableQty * p.costPricePaise), 0);
 
@@ -352,7 +360,13 @@ window.NKInventory = (() => {
       }
 
       if (!filteredProds.length) {
-        return '<div class="empty-state"><i data-lucide="layers"></i><div>No products found</div></div>';
+        if (hasItems) return '<div class="empty-state"><i data-lucide="layers"></i><div>No matching items</div></div>';
+        return `<div class="stock-empty">
+          <span class="stock-empty-icon" aria-hidden="true"><i data-lucide="layers"></i></span>
+          <h2>${isRawTab ? 'No raw materials yet' : 'No products yet'}</h2>
+          <p>${isRawTab ? 'Add a raw material to track its stock.' : 'Add your first product to start tracking stock.'}</p>
+          <button type="button" class="btn btn-primary" data-add-product><i data-lucide="plus"></i> ${addLabel}</button>
+        </div>`;
       }
 
       return viewMode === 'grid' ? `<div class="product-grid">${filteredProds.map((p) => {
@@ -403,7 +417,7 @@ window.NKInventory = (() => {
             <div class="text-muted" style="font-size:12px;font-weight:600;">Total Stock Valuation</div>
             <div style="font-size:24px;font-weight:700;margin-top:2px;">${formatINR(valuation, true)}</div>
           </div>
-          <button class="btn btn-primary btn-sm" id="btnAddStockCta" style="width:auto;">+ Add Stock</button>
+          <button class="btn btn-primary btn-sm" id="btnAddStockCta" style="width:auto;">+ ${hasItems ? 'Add Stock' : addLabel}</button>
         </div>
 
         <div class="underline-tabs">
@@ -430,6 +444,12 @@ window.NKInventory = (() => {
       </div>
     `;
 
+    if (emptyTab) {
+      for (const selector of ['#btnViewMode', '#btnNewProd', '#btnAddStockCta', '#btnAddStockFab', '.search-box', '.chip-scroll']) {
+        container.querySelector(selector).classList.add('hidden');
+      }
+    }
+
     container.querySelector('#btnViewMode').onclick = () => {
       viewMode = viewMode === 'list' ? 'grid' : 'list';
       render(container);
@@ -445,6 +465,8 @@ window.NKInventory = (() => {
       render(container);
     };
     const bindProductRows = () => {
+      const emptyAdd = container.querySelector('[data-add-product]');
+      if (emptyAdd) emptyAdd.onclick = () => openProductForm(null, isRawTab);
       container.querySelectorAll('[data-edit-prod]').forEach((row) => {
         row.onclick = () => {
           const p = products.find((x) => x.id === row.dataset.editProd);
@@ -460,9 +482,13 @@ window.NKInventory = (() => {
       bindProductRows();
       NKUtils.refreshIcons();
     };
-    container.querySelector('#btnNewProd').onclick = () => openProductForm();
-    container.querySelector('#btnAddStockCta').onclick = () => openStockAdjustSheet();
-    container.querySelector('#btnAddStockFab').onclick = () => openStockAdjustSheet();
+    const addProduct = () => openProductForm(null, isRawTab);
+    const primaryAction = hasItems ? () => openStockAdjustSheet() : addProduct;
+    container.querySelector('#btnNewProd').onclick = addProduct;
+    container.querySelector('#btnAddStockCta').onclick = primaryAction;
+    const stockFab = container.querySelector('#btnAddStockFab');
+    stockFab.setAttribute('aria-label', hasItems ? 'Add Stock' : addLabel);
+    stockFab.onclick = primaryAction;
     bindProductRows();
     NKUtils.refreshIcons();
   }

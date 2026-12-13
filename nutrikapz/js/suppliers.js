@@ -337,8 +337,11 @@ window.NKSuppliers = (() => {
           : `<button type="button" class="btn btn-primary" id="detNewPurBtn">New Purchase</button>`}
         <button type="button" class="btn btn-outline" id="detEditSupBtn">Edit Supplier</button>
       </div>
+      ${sup.outstandingPaise > 0 ? '<button type="button" class="btn btn-outline" id="detSupPdf">Share balance PDF</button>' : ''}
     `, (body) => {
       const payBtn = body.querySelector('#detPaySupBtn');
+      const pdfBtn = body.querySelector('#detSupPdf');
+      if (pdfBtn) pdfBtn.onclick = () => NKUtils.shareOutstandingPdf([sup], 'supplier');
       if (payBtn) payBtn.onclick = () => openPaySupplierSheet(sup.id);
       const purBtn = body.querySelector('#detNewPurBtn');
       if (purBtn) purBtn.onclick = () => openNewPurchaseSheet(sup.id);
@@ -514,6 +517,7 @@ window.NKSuppliers = (() => {
             <button type="button" class="sup-more-item" id="menuNewPur"><i data-lucide="shopping-bag"></i><span>New purchase</span></button>
             <button type="button" class="sup-more-item" id="menuManagePay"><i data-lucide="wallet"></i><span>Manage payments</span></button>
             <button type="button" class="sup-more-item" id="menuExportSup"><i data-lucide="download"></i><span>Export directory</span></button>
+            <button type="button" class="sup-more-item" id="menuSupPdf"><i data-lucide="file-text"></i><span>Supplier balances PDF</span></button>
           </div>
         </div>
       </div>
@@ -597,6 +601,10 @@ window.NKSuppliers = (() => {
     container.querySelector('#menuNewPur').onclick = () => { moreMenu.classList.add('hidden'); openNewPurchaseSheet(); };
     container.querySelector('#menuManagePay').onclick = () => { moreMenu.classList.add('hidden'); openManagePaymentsSheet(); };
     container.querySelector('#menuExportSup').onclick = () => { moreMenu.classList.add('hidden'); exportDirectoryCsv(allSuppliers); };
+    container.querySelector('#menuSupPdf').onclick = () => {
+      moreMenu.classList.add('hidden');
+      NKUtils.shareOutstandingPdf(allSuppliers, 'supplier');
+    };
 
     // Search
     container.querySelector('#supSearchToggle').onclick = () => {

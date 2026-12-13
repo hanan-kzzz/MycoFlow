@@ -316,10 +316,10 @@ window.NKAnalytics = (() => {
         <button class="icon-btn" id="btnExportSheet" aria-label="Export Reports"><i data-lucide="download"></i></button>
       </div>
 
-      <div class="main-view view-enter" style="padding-top:4px;">
+      <div class="main-view view-enter analytics-view">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <div>
-            <h1 class="page-title" style="font-size:29px;">Business insights.</h1>
+            <h1 class="page-title" style="font-size:27px;">Business insights</h1>
             ${period === 'custom' ? `<div class="text-muted" style="font-size:12px;">${formatDate(customStart)} – ${formatDate(customEnd)}</div>` : ''}
           </div>
           <button class="icon-btn" id="btnCustomDate" aria-label="Custom Date Range" style="${period === 'custom' ? 'border-color:var(--orange);color:var(--orange);' : ''}">
@@ -328,9 +328,9 @@ window.NKAnalytics = (() => {
         </div>
 
         <!-- Full-Width Segmented Date Selector -->
-        <div class="pill-bar" style="display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:14px;">
+        <div class="pill-bar analytics-period" role="group" aria-label="Report period">
           ${['today', 'week', 'month', 'year'].map((p) => `
-            <button class="pill-btn ${period === p ? 'active' : ''}" data-ap="${p}" style="${period === p ? 'background:var(--orange);color:#FFFFFF;' : ''}">
+            <button class="pill-btn ${period === p ? 'active' : ''}" data-ap="${p}" aria-pressed="${period === p}" style="${period === p ? 'background:var(--orange);color:#FFFFFF;' : ''}">
               ${p[0].toUpperCase() + p.slice(1)}
             </button>
           `).join('')}
@@ -344,8 +344,8 @@ window.NKAnalytics = (() => {
         </div>
 
         ${activeTab === 'overview' ? `
-          <!-- Sales Overview Directly on Off-White Background -->
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:10px;">
+          <section class="analytics-card" aria-label="Sales revenue and net profit">
+          <div class="analytics-metrics">
             <div>
               <div class="text-muted" style="font-size:13px;font-weight:500;">Sales revenue</div>
               <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px;">
@@ -359,17 +359,20 @@ window.NKAnalytics = (() => {
             </div>
           </div>
 
-          <div class="chart-wrap" style="height:175px;margin-bottom:22px;"><canvas id="anLineChart"></canvas></div>
+          <div class="chart-wrap analytics-chart"><canvas id="anLineChart" role="img" aria-label="Sales revenue over time"></canvas></div>
+          </section>
 
           <!-- Sales vs Expenses Capsule Bar Chart -->
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <h2 class="section-title">Sales vs Expenses</h2>
+          <section class="analytics-card" aria-labelledby="analyticsComparison">
+          <div class="analytics-chart-header">
+            <h2 class="section-title" id="analyticsComparison">Sales vs Expenses</h2>
             <div class="legend-row" style="margin:0;">
               <span><i class="legend-dot" style="background:#F36B35;"></i>Sales</span>
               <span><i class="legend-dot" style="background:#B5B1AA;"></i>Expenses</span>
             </div>
           </div>
-          <div class="chart-wrap" style="height:175px;margin-bottom:16px;"><canvas id="anBarChart"></canvas></div>
+          <div class="chart-wrap analytics-chart"><canvas id="anBarChart" role="img" aria-label="Sales and expenses over time"></canvas></div>
+          </section>
 
           <!-- Soft Peach Profit & Loss Visualization -->
           <section class="pl-peach-section">

@@ -509,21 +509,44 @@ window.NKDB = (() => {
   }
 
   async function restoreAllJson(jsonStr) {
-    const parsed = JSON.parse(jsonStr);
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (_) {
+      throw new Error('Invalid backup file: malformed JSON');
+    }
     if (!parsed || typeof parsed !== 'object' || !parsed.stores || typeof parsed.stores !== 'object') {
       throw new Error('Invalid backup file');
     }
     const hasRecognized = STORES.some((s) => Array.isArray(parsed.stores[s]));
     if (!hasRecognized) throw new Error('Backup contains no recognized records');
-    for (const s of STORES) {
-      await clearStore(s);
-      const rows = Array.isArray(parsed.stores[s]) ? parsed.stores[s] : [];
-      for (const r of rows) {
-        if (s === 'settings' && r && EXCLUDED_BACKUP_SETTINGS.has(r.key)) continue;
-        await put(s, r);
+
+    // Restore all stores in one IndexedDB transaction. If validation or any write
+    // fails, IndexedDB rolls the whole operation back instead of leaving a
+    // partially restored business database.
+    const db = await open();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORES, 'readwrite');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('Backup restore failed'));
+      tx.onabort = () => reject(tx.error || new Error('Backup restore aborted'));
+      try {
+        for (const s of STORES) {
+          const store = tx.objectStore(s);
+          store.clear();
+          const rows = Array.isArray(parsed.stores[s]) ? parsed.stores[s] : [];
+          for (const r of rows) {
+            if (!r || typeof r !== 'object') throw new Error(`Invalid record in ${s}`);
+            if (s === 'settings' && EXCLUDED_BACKUP_SETTINGS.has(r.key)) continue;
+            store.put(r);
+          }
+        }
+        tx.objectStore('settings').put({ key: 'onboarding_completed', value: true });
+      } catch (err) {
+        tx.abort();
+        reject(err);
       }
-    }
-    await setSetting('onboarding_completed', true);
+    });
   }
 
   return {

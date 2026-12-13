@@ -384,3 +384,53 @@ body.dark .inv-hero-card {
     padding: 0 !important;
   }
 }
+body[data-page="customers"] .customers-header { align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:12px; }
+.customers-header .customers-add { width:auto; min-height:44px; padding:8px 13px; white-space:nowrap; font-size:13px; }
+.customers-add svg { width:17px; height:17px; }
+body[data-page="customers"] .outstanding-peach-box { border-radius:20px; padding:16px; }
+body[data-page="customers"] #custQuickChips {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-bottom:20px;
+}
+body[data-page="customers"] #custQuickChips .chip {
+  min-width:0; min-height:44px; padding:5px 3px; white-space:normal; font-size:12px;
+}
+body[data-page="customers"] #custListWrap .flat-list { padding:0 12px; border:1px solid var(--divider); border-radius:16px; background:var(--surface); }
+body[data-page="customers"] #custListWrap .ledger-row:last-child { border-bottom:0; }
+body[data-page="customers"] #custListWrap .row-main { min-width:0; overflow-wrap:anywhere; }
+body[data-page="customers"] #custListWrap .section-head { gap:10px; }
+body[data-page="customers"] #custListWrap .section-head > span { flex-shrink:0; }
+.cd-balance-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.cd-balance-actions .btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+}
+.cd-balance-actions .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.cd-balance-actions #cdBalancePdf { background: var(--surface); color: var(--text); }
+body[data-page="customer-details"] .cd-profile-row { margin-bottom: 16px; }
+body[data-page="customer-details"] .cd-profile-meta { min-width: 0; overflow-wrap: anywhere; }
+body[data-page="customer-details"] .cd-balance-val { overflow-wrap: anywhere; }
+body[data-page="customer-details"] .cd-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 16px 22px;
+}
+body[data-page="customer-details"] .cd-qa-btn {
+  width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  padding: 10px 4px;
+  background: var(--surface);
+}
+body[data-page="customer-details"] .cd-qa-ico { width: 36px; height: 36px; }
+body[data-page="customer-details"] .cd-segmented { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body[data-page="customer-details"] .cd-seg-btn { min-width: 0; min-height: 40px; padding-inline: 3px; white-space: normal; }
