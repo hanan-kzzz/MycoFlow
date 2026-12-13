@@ -1,4 +1,12 @@
-# Database Schema — Nutrikapz Business Manager
+# MycoFlow data storage
+
+## Browser and Capacitor
+
+`nutrikapz/js/database.js` opens the `NutrikapzDB` IndexedDB database. Browser data is local to the origin and profile, so records in the desktop browser and the Android app are separate. The web app stores monetary values as integer paise and quantities as numbers in each product’s selected unit. JSON backups provide a way to move supported records between installations through the app’s restore flow.
+
+Business Details stores identity, images, contact details, and billing fields in the `settings` store. See the [field mapping](docs/BUSINESS-DETAILS.md). It uses the existing stores and settings keys.
+
+## Separate Flutter database
 
 SQLite database (`nutrikapz_business.db`) with `PRAGMA foreign_keys = ON`.
 

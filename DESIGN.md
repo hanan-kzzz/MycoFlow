@@ -1,4 +1,21 @@
-# Design Architecture — Nutrikapz Business Manager
+# MycoFlow design guide
+
+## Browser and Capacitor interface
+
+The active web interface lives under `nutrikapz/`. Color tokens in `css/variables.css` define MycoFlow orange (`#F36B35`), soft peach (`#FCE8DD`), warm off-white, charcoal, and status colors. Shared buttons, sheets, and fields use `css/components.css`. Settings pages use `css/settings.css`.
+
+- Use orange for the main action, such as **Save changes**, and bordered neutral buttons for secondary actions.
+- Group related settings in clearly titled cards. Keep labels visible and associate them with their fields.
+- Use peach for profile initials and subtle emphasis. Show uploaded photos and logos in the same preview space.
+- Keep the form readable at narrow widths. Business Details stacks phone and email at 390 px and below.
+- Use theme variables for panel and text colors so the layout follows both light and dark themes.
+- Give image controls explicit labels and show whether a change takes effect immediately or requires saving.
+
+The [Business Details guide](docs/BUSINESS-DETAILS.md) maps the screen to its files and storage fields.
+
+## Separate Flutter design
+
+The sections below document the Flutter implementation’s design.
 
 ## Brand & Visual Language
 

@@ -1,4 +1,30 @@
-# Nutrikapz Business Manager
+# MycoFlow
+
+MycoFlow helps mushroom growers manage stock, sales, invoices, customer and supplier balances, expenses, and production. The desktop browser app and the Capacitor Android project use the HTML, CSS, and JavaScript application in [nutrikapz](nutrikapz/README.md).
+
+## Run the desktop app
+
+From the repository root, start the local server with Python.
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1 --directory nutrikapz
+```
+
+Open [MycoFlow](http://127.0.0.1:8765/index.html). The first launch opens onboarding. Returning users go to the dashboard or PIN screen. Use the same browser profile, address, and port to access the same local records.
+
+## Find your way around
+
+- **Stock** creates products and records stock changes.
+- **Sales** creates invoices with full, partial, or deferred payment. Open an invoice to download or share its PDF.
+- **Customers** and **Suppliers** show account balances and provide individual and combined outstanding PDFs.
+- **More → Settings → Business Details** manages owner and business identity, profile images, contact information, and GST.
+- **More → Settings → Backup & Restore** exports and restores JSON backups and opens optional Google Drive backup controls.
+
+See [Design](DESIGN.md), [Data storage](DATABASE.md), and the [Business Details guide](docs/BUSINESS-DETAILS.md).
+
+## Separate Flutter implementation
+
+The sections below describe the Flutter and SQLite project also present in this repository.
 
 An offline-first, open-source Android application built with Flutter and SQLite for small-scale mushroom growers, producers, and sellers.
 
